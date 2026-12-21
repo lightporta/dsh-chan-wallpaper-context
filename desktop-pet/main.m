@@ -3,6 +3,11 @@
 #import <signal.h>
 #import <errno.h>
 #import <math.h>
+#import <sys/socket.h>
+#import <netinet/in.h>
+#import <arpa/inet.h>
+#import <unistd.h>
+#import <fcntl.h>
 
 @interface PetController : NSObject <NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate>
 @property (nonatomic, strong) NSWindow *window;
@@ -19,6 +24,16 @@
 @property (nonatomic, assign) CGFloat scale;
 @property (nonatomic, assign) NSPoint resizeMouse;
 @property (nonatomic, assign) CGFloat resizeStartScale;
+@property (nonatomic, strong) NSWindow *settingsWindow;
+@property (nonatomic, strong) NSSlider *sizeSlider;
+@property (nonatomic, strong) NSTextField *sizeLabel;
+@property (nonatomic, strong) NSPopUpButton *moodPopup;
+@property (nonatomic, strong) NSButton *topmostCheck;
+@property (nonatomic, strong) NSButton *visibleCheck;
+@property (nonatomic, strong) NSStatusItem *statusItem;
+@property (nonatomic, assign) int controlFd;
+@property (nonatomic, strong) dispatch_source_t controlSource;
+@property (nonatomic, strong) NSTimer *controlTimer;
 @end
 
 @implementation PetController
@@ -42,6 +57,7 @@
     self.dataDir = [support.firstObject stringByAppendingPathComponent:@"dsh-chan-wallpaper-context-pet"];
   }
   [self createWindow];
+  [self setupStatusItem];
   [self startParentMonitor];
 }
 
@@ -165,12 +181,188 @@
   [self savePosition];
 }
 - (void)menuReset:(id)sender { [self resetPosition]; }
-- (void)menuHide:(id)sender { [self.window orderOut:nil]; }
+- (void)hidePet { [self.window orderOut:nil]; }
+- (void)showPet { [self.window makeKeyAndOrderFront:nil]; [self.window orderFrontRegardless]; }
+- (void)menuHide:(id)sender { [self hidePet]; }
 - (void)menuQuit:(id)sender { [NSApp terminate:nil]; }
+- (void)togglePet:(id)sender { if (self.window.isVisible) [self hidePet]; else [self showPet]; }
+
+- (void)setupStatusItem {
+  self.statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
+  NSImage *icon = [NSImage imageWithSystemSymbolName:@"fish.fill" accessibilityDescription:@"DeepSeek-chan Pet"];
+  if (icon) { icon.template = YES; self.statusItem.button.image = icon; }
+  else self.statusItem.button.title = @"鲸";
+  NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Pet"];
+  NSMenuItem *toggle = [[NSMenuItem alloc] initWithTitle:@"显示 / 隐藏桌宠 · Show / Hide" action:@selector(togglePet:) keyEquivalent:@""];
+  toggle.target = self; [menu addItem:toggle];
+  NSMenuItem *settings = [[NSMenuItem alloc] initWithTitle:@"设置… · Settings…" action:@selector(menuSettings:) keyEquivalent:@""];
+  settings.target = self; [menu addItem:settings];
+  [menu addItem:[NSMenuItem separatorItem]];
+  NSMenuItem *quit = [[NSMenuItem alloc] initWithTitle:@"退出桌宠 · Quit" action:@selector(menuQuit:) keyEquivalent:@""];
+  quit.target = self; [menu addItem:quit];
+  self.statusItem.menu = menu;
+}
+
+- (void)menuSettings:(id)sender { [self showSettings]; }
+- (void)closeSettings:(id)sender { [self.settingsWindow orderOut:nil]; }
+- (void)sliderChanged:(id)sender {
+  [self applyScale:self.sizeSlider.doubleValue / 100.0 animated:NO];
+  self.sizeLabel.stringValue = [NSString stringWithFormat:@"%.0f%%", self.scale * 100.0];
+  [self savePosition];
+}
+- (void)popupChanged:(id)sender {
+  NSArray *names = @[@"auto", @"happy", @"shy", @"angry", @"sleepy", @"surprised", @"thinking", @"hungry", @"sad"];
+  NSInteger index = self.moodPopup.indexOfSelectedItem;
+  if (index < 0 || index >= (NSInteger)names.count) return;
+  NSString *js = [NSString stringWithFormat:@"window.__chanPetExpression && window.__chanPetExpression('%@')", names[index]];
+  [self.web evaluateJavaScript:js completionHandler:nil];
+}
+- (void)topmostChanged:(id)sender {
+  self.window.level = self.topmostCheck.state == NSControlStateValueOn ? NSStatusWindowLevel : NSNormalWindowLevel;
+  if (self.topmostCheck.state == NSControlStateValueOn) [self.window orderFrontRegardless];
+}
+- (void)visibleChanged:(id)sender {
+  if (self.visibleCheck.state == NSControlStateValueOn) [self showPet];
+  else [self hidePet];
+}
+
+- (void)showSettings {
+  if (!self.settingsWindow) {
+    NSWindow *panel = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 390, 350) styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable) backing:NSBackingStoreBuffered defer:NO];
+    panel.title = @"小鲸娘设置 / Pet Settings";
+    panel.level = NSFloatingWindowLevel;
+    panel.releasedWhenClosed = NO;
+    [panel center];
+    NSView *view = panel.contentView;
+    NSTextField *title = [NSTextField labelWithString:@"桌面小鲸娘 · DeepSeek-chan"];
+    title.font = [NSFont systemFontOfSize:19 weight:NSFontWeightSemibold];
+    title.frame = NSMakeRect(24, 298, 340, 26);
+    [view addSubview:title];
+    NSTextField *subtitle = [NSTextField labelWithString:@"拖动滑块实时调整大小，设置会自动保存。\nDrag the slider to resize live. Changes are saved automatically."];
+    subtitle.font = [NSFont systemFontOfSize:11];
+    subtitle.textColor = NSColor.secondaryLabelColor;
+    subtitle.maximumNumberOfLines = 2;
+    subtitle.frame = NSMakeRect(24, 260, 342, 36);
+    [view addSubview:subtitle];
+    NSTextField *sizeCaption = [NSTextField labelWithString:@"桌宠大小 / Size"];
+    sizeCaption.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
+    sizeCaption.frame = NSMakeRect(24, 224, 220, 20);
+    [view addSubview:sizeCaption];
+    self.sizeLabel = [NSTextField labelWithString:[NSString stringWithFormat:@"%.0f%%", self.scale * 100.0]];
+    self.sizeLabel.alignment = NSTextAlignmentRight;
+    self.sizeLabel.frame = NSMakeRect(286, 224, 78, 20);
+    [view addSubview:self.sizeLabel];
+    self.sizeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(24, 194, 340, 24)];
+    self.sizeSlider.minValue = 55;
+    self.sizeSlider.maxValue = 170;
+    self.sizeSlider.doubleValue = self.scale * 100.0;
+    self.sizeSlider.continuous = YES;
+    self.sizeSlider.target = self;
+    self.sizeSlider.action = @selector(sliderChanged:);
+    [view addSubview:self.sizeSlider];
+    NSTextField *hint = [NSTextField labelWithString:@"也可以拖动桌宠右下角 ⤡，或在桌宠上滚动滚轮。 / Drag ⤡ or scroll over her."];
+    hint.font = [NSFont systemFontOfSize:11];
+    hint.textColor = NSColor.secondaryLabelColor;
+    hint.frame = NSMakeRect(24, 166, 342, 18);
+    [view addSubview:hint];
+    NSTextField *moodCaption = [NSTextField labelWithString:@"表情 / Expression"];
+    moodCaption.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
+    moodCaption.frame = NSMakeRect(24, 132, 150, 20);
+    [view addSubview:moodCaption];
+    self.moodPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(178, 124, 186, 28) pullsDown:NO];
+    [self.moodPopup addItemsWithTitles:@[@"自动 / Auto", @"开心 / Happy", @"害羞 / Shy", @"生气 / Angry", @"困倦 / Sleepy", @"惊讶 / Surprised", @"思考 / Thinking", @"干饭 / Hungry", @"难过 / Sad"]];
+    self.moodPopup.target = self;
+    self.moodPopup.action = @selector(popupChanged:);
+    [view addSubview:self.moodPopup];
+    self.topmostCheck = [NSButton checkboxWithTitle:@"始终置顶 / Always on top" target:self action:@selector(topmostChanged:)];
+    self.topmostCheck.state = self.window.level == NSStatusWindowLevel ? NSControlStateValueOn : NSControlStateValueOff;
+    self.topmostCheck.frame = NSMakeRect(24, 86, 300, 24);
+    [view addSubview:self.topmostCheck];
+    self.visibleCheck = [NSButton checkboxWithTitle:@"在桌面上显示桌宠 / Show pet on desktop" target:self action:@selector(visibleChanged:)];
+    self.visibleCheck.frame = NSMakeRect(24, 52, 330, 24);
+    [view addSubview:self.visibleCheck];
+    NSButton *reset = [NSButton buttonWithTitle:@"回到右下角 / Reset" target:self action:@selector(menuReset:)];
+    reset.frame = NSMakeRect(24, 10, 160, 28);
+    [view addSubview:reset];
+    NSButton *close = [NSButton buttonWithTitle:@"关闭 / Close" target:self action:@selector(closeSettings:)];
+    close.frame = NSMakeRect(268, 10, 96, 28);
+    [view addSubview:close];
+    self.settingsWindow = panel;
+  }
+  self.sizeSlider.doubleValue = self.scale * 100.0;
+  self.sizeLabel.stringValue = [NSString stringWithFormat:@"%.0f%%", self.scale * 100.0];
+  self.visibleCheck.state = self.window.isVisible ? NSControlStateValueOn : NSControlStateValueOff;
+  [self.settingsWindow makeKeyAndOrderFront:nil];
+  [NSApp activateIgnoringOtherApps:YES];
+}
+
+- (void)handleControlPath:(NSString *)path {
+  if ([path hasPrefix:@"/show"]) [self showPet];
+  else if ([path hasPrefix:@"/hide"]) [self hidePet];
+  else if ([path hasPrefix:@"/toggle"]) [self togglePet:nil];
+  else if ([path hasPrefix:@"/quit"]) [NSApp terminate:nil];
+  else if ([path hasPrefix:@"/scale?value="]) {
+    [self applyScale:[[path substringFromIndex:13] doubleValue] animated:YES];
+    [self savePosition];
+  }
+}
+
+- (void)startControlServer {
+  if (self.controlFd > 0) return;
+  int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) return;
+  int one = 1;
+  setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+  struct sockaddr_in address = {0};
+  address.sin_len = sizeof(address);
+  address.sin_family = AF_INET;
+  address.sin_port = htons(47831);
+  address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  if (bind(fd, (struct sockaddr *)&address, sizeof(address)) != 0) { close(fd); return; }
+  if (listen(fd, 8) != 0) { close(fd); return; }
+  fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+  self.controlFd = fd;
+  __weak typeof(self) weakSelf = self;
+  self.controlTimer = [NSTimer scheduledTimerWithTimeInterval:0.05 repeats:YES block:^(NSTimer *timer) {
+    [weakSelf drainControlClients];
+  }];
+}
+
+- (void)drainControlClients {
+  if (self.controlFd <= 0) return;
+  fd_set ready;
+  FD_ZERO(&ready);
+  FD_SET(self.controlFd, &ready);
+  struct timeval timeout = {0, 0};
+  while (select(self.controlFd + 1, &ready, NULL, NULL, &timeout) > 0) {
+    int client = accept(self.controlFd, NULL, NULL);
+    if (client < 0) break;
+    fcntl(client, F_SETFL, fcntl(client, F_GETFL, 0) | O_NONBLOCK);
+    char buffer[4096] = {0};
+    ssize_t count = -1;
+    for (int attempt = 0; attempt < 20 && count <= 0; attempt++) {
+      count = recv(client, buffer, sizeof(buffer) - 1, 0);
+      if (count <= 0) usleep(5000);
+    }
+    if (count <= 0) { close(client); continue; }
+    NSString *request = [NSString stringWithUTF8String:buffer] ?: @"";
+    NSArray<NSString *> *parts = [request componentsSeparatedByString:@" "];
+    NSString *path = parts.count > 1 ? parts[1] : @"/";
+    [self handleControlPath:path];
+    const char *body = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n{\"ok\":true}";
+    send(client, body, strlen(body), 0);
+    close(client);
+    FD_ZERO(&ready);
+    FD_SET(self.controlFd, &ready);
+    timeout.tv_sec = 0;
+    timeout.tv_usec = 0;
+  }
+}
 
 - (void)showMenu {
   NSMenu *menu = [[NSMenu alloc] initWithTitle:@""];
   NSArray *items = @[
+    @[@"设置… / Settings…", NSStringFromSelector(@selector(menuSettings:))],
     @[@"摸摸小鲸娘 / Pat", NSStringFromSelector(@selector(menuPat:))],
     @[@"换一面 / Turn around", NSStringFromSelector(@selector(menuTurn:))],
     @[@"工作模式 / Work mode", NSStringFromSelector(@selector(menuWork:))],
@@ -256,6 +448,8 @@
     [self.resizeTimer invalidate];
     self.resizeTimer = nil;
     [self savePosition];
+  } else if ([type isEqualToString:@"settings"]) {
+    [self showSettings];
   }
 }
 
