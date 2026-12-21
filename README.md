@@ -1,5 +1,7 @@
 # dsh-chan-wallpaper-context
 
+**English** · [简体中文](README.zh.md)
+
 A DeepSeek Harness plugin combining the DeepSeek-chan appearance with a lean
 host-side context HUD and an embedded, restyled `dsh-context` inspector.
 

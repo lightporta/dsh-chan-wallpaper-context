@@ -1,5 +1,7 @@
 # dsh-chan-wallpaper-context
 
+[English](README.md) · **简体中文**
+
 一个把 DeepSeek-chan 外观、Host 端精简上下文 HUD 和内嵌 `dsh-context` 检查器结合在一起的 DeepSeek Harness 插件。
 
 ## 功能
