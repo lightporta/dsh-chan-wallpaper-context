@@ -15,6 +15,8 @@ test('host entry and localized bundle metadata resolve by package export', async
   }
   const icon = await readFile(new URL(import.meta.resolve(`${pkg.name}/icon`)))
   assert.ok(icon.length > 0 && icon.length <= 256 * 1024)
+  assert.equal(pkg.icon, './icon.png')
+  assert.equal(pkg.exports['./icon'], './icon.png')
 })
 
 test('client registers exactly one lazy module under the bundle name', async () => {

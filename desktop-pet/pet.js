@@ -21,6 +21,7 @@ const lines = zh
 
 const pet = document.getElementById('pet')
 const bubble = document.getElementById('bubble')
+const resizeHandle = document.getElementById('resize-handle')
 let bubbleTimer = 0
 let patTimer = 0
 let state = 'idle'
@@ -144,6 +145,39 @@ document.addEventListener('dblclick', event => {
   if (state === 'sleeping') pat()
   else sleep()
 })
+
+resizeHandle.addEventListener('pointerdown', event => {
+  if (event.button !== 0) return
+  event.preventDefault()
+  event.stopPropagation()
+  resizeHandle.setPointerCapture?.(event.pointerId)
+  window.chanPet?.resizeStart()
+})
+resizeHandle.addEventListener('pointerup', event => {
+  event.preventDefault()
+  event.stopPropagation()
+  window.chanPet?.resizeEnd()
+})
+resizeHandle.addEventListener('pointercancel', () => window.chanPet?.resizeEnd())
+resizeHandle.addEventListener('keydown', event => {
+  if (event.key === 'ArrowUp' || event.key === '+' || event.key === '=') { event.preventDefault(); window.chanPet?.resize('in') }
+  if (event.key === 'ArrowDown' || event.key === '-') { event.preventDefault(); window.chanPet?.resize('out') }
+})
+let wheelAt = 0
+window.addEventListener('wheel', event => {
+  event.preventDefault()
+  const now = Date.now()
+  if (now - wheelAt < 110) return
+  wheelAt = now
+  window.chanPet?.resize(event.deltaY < 0 ? 'in' : 'out')
+}, { passive: false })
+
+function fitViewport() {
+  const scale = Math.min(window.innerWidth / 360, window.innerHeight / 430)
+  document.body.style.transform = `scale(${scale})`
+}
+window.addEventListener('resize', fitViewport)
+fitViewport()
 
 setState('idle')
 setView('front')

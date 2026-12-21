@@ -4,6 +4,9 @@
     dragStart: function () { window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.chanPet.postMessage({ type: 'dragStart' }) },
     dragEnd: function () { window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.chanPet.postMessage({ type: 'dragEnd' }) },
     menu: function () { window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.chanPet.postMessage({ type: 'menu' }) },
+    resize: function (direction) { window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.chanPet.postMessage({ type: 'resize', direction: direction }) },
+    resizeStart: function () { window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.chanPet.postMessage({ type: 'resizeStart' }) },
+    resizeEnd: function () { window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.chanPet.postMessage({ type: 'resizeEnd' }) },
     onDragResult: function (callback) { handlers.dragResult = callback },
     onCommand: function (callback) { handlers.command = callback },
   }
