@@ -1,0 +1,98 @@
+.dsc-wallpaper-row {
+  container: dsc-wallpapers / inline-size;
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: .5px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+}
+.dsc-wallpaper-head, .dsc-wallpaper-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.dsc-wallpaper-head label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.dsc-wallpaper-head input {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  cursor: inherit;
+  accent-color: var(--dsw-alias-button-primary-fill);
+}
+.dsc-wallpaper-list {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dsc-wallpaper-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  background: var(--dsw-alias-bg-module-platform);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 12px);
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  cursor: pointer;
+}
+.dsc-wallpaper-list button > span:last-child { padding: 5px 2px; overflow-wrap: anywhere; }
+.dsc-wallpaper-list .dsc-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  position: relative;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+}
+.dsc-wallpaper-list img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right 27%;
+}
+.dsc-wallpaper-list [data-avatar='girl'] img { object-position: right 14%; }
+.dsc-wallpaper-list button[aria-pressed='true'] {
+  border-color: var(--dsw-alias-link);
+  background: var(--dsw-alias-button-ghost-active-fill);
+  color: var(--dsw-alias-link);
+  font-weight: 600;
+}
+.dsc-wallpaper-list .dsc-chosen {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 20px;
+  height: 20px;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-on-color);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.dsc-wallpaper-list button[aria-disabled='true'] { cursor: default; }
+.dsc-wallpaper-list button[aria-disabled='false']:hover { border-color: currentColor; }
+.dsc-wallpaper-row :is(input,button):focus-visible { outline: 2px solid var(--dsw-alias-link); outline-offset: 2px; }
+.dsc-wallpaper-row small { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+.dsc-wallpaper-foot [role='status'] { color: var(--dsw-alias-label-primary); }
+@container dsc-wallpapers (max-width: 495px) {
+  .dsc-wallpaper-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

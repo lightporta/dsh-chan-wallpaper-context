@@ -1,0 +1,181 @@
+diff --git a/NOTICE-dsh-deepseek-chan.md b/NOTICE-dsh-deepseek-chan.md
+new file mode 100644
+index 0000000..cec5955
+--- /dev/null
++++ b/NOTICE-dsh-deepseek-chan.md
+@@ -0,0 +1,17 @@
++# DeepSeek-chan integration notice
++
++This package is a modified vendored copy of `dsh-context` v0.98.0
++(upstream commit `c17673f1d6d7ef5767690dcc53f4fcfab72d409a`) by bowenliang123:
++https://github.com/bowenliang123/dsh-context
++
++Licensed under the Apache License, Version 2.0. The original `LICENSE` and
++upstream source, tests, documentation and attribution are preserved. Changes:
++
++- renamed the package to `@local/dsh-deepseek-context` for nested mounting;
++- resolved package metadata through the nested package's own identity;
++- registered `/ds-context` as an alias of `/context`;
++- added `src/client/styles/deepseek-chan.css` for the DeepSeek-chan skin.
++
++Upstream updates are applied by the parent project's `update:ds-context` command,
++which fetches a pinned tag, reapplies the integration patch layer, validates, and
++only then replaces the local built package.
+diff --git a/src/client/command.ts b/src/client/command.ts
+index 8cc6a60..46755dc 100644
+--- a/src/client/command.ts
++++ b/src/client/command.ts
+@@ -4,39 +4,42 @@ import type { ClientCtx, InputTriggersFace } from './services'
+ import type { ViewKit } from './viewkit'
+ 
+ const COMMAND = 'context'
+-const LINE = `/${COMMAND}`
++const ALIAS = 'ds-context'
+ 
+ export function registerContextCommand(ctx: ClientCtx, kit: ViewKit): void {
+   ctx.inject(['inputTriggers'], ictx => {
+     const inputTriggers = (ictx as ClientCtx).get('inputTriggers') as InputTriggersFace | undefined
+     if (inputTriggers === undefined || typeof inputTriggers.registerSource !== 'function') return
+-    ictx.effect(() => inputTriggers.registerSource({
+-      trigger: '/',
+-      name: COMMAND,
+-      order: 1,
+-      candidates: (_session, req) => {
+-        if (req.position !== 'leading') return Promise.resolve([])
+-        const query = req.query.trim().toLowerCase()
+-        if (query !== '' && !COMMAND.startsWith(query)) return Promise.resolve([])
+-        return Promise.resolve([{
+-          name: COMMAND,
+-          label: kit.t('cmd.label'),
+-          icon: ContextIcon,
+-          section: kit.t('cmd.section'),
+-          description: kit.t('cmd.desc'),
+-        }])
+-      },
+-      onPick: pick => {
+-        setPendingConsume(pick.session.sessionId, { kind: 'span', span: pick.span })
+-        modalStoreOf(pick.session.sessionId).set(true)
+-        return 'handled'
+-      },
+-      matchEnter: (session, line) => {
+-        if (line !== LINE) return Promise.resolve(undefined)
+-        setPendingConsume(session.sessionId, { kind: 'bare-token', token: LINE })
+-        modalStoreOf(session.sessionId).set(true)
+-        return Promise.resolve<'handled'>('handled')
+-      },
+-    }), 'dsh-context: /context command')
++    for (const [name, order] of [[COMMAND, 1], [ALIAS, 2]] as const) {
++      const line = `/${name}`
++      ictx.effect(() => inputTriggers.registerSource({
++        trigger: '/',
++        name,
++        order,
++        candidates: (_session, req) => {
++          if (req.position !== 'leading') return Promise.resolve([])
++          const query = req.query.trim().toLowerCase()
++          if (query !== '' && !name.startsWith(query)) return Promise.resolve([])
++          return Promise.resolve([{
++            name,
++            label: kit.t('cmd.label'),
++            icon: ContextIcon,
++            section: kit.t('cmd.section'),
++            description: kit.t('cmd.desc'),
++          }])
++        },
++        onPick: pick => {
++          setPendingConsume(pick.session.sessionId, { kind: 'span', span: pick.span })
++          modalStoreOf(pick.session.sessionId).set(true)
++          return 'handled'
++        },
++        matchEnter: (session, entered) => {
++          if (entered !== line) return Promise.resolve(undefined)
++          setPendingConsume(session.sessionId, { kind: 'bare-token', token: line })
++          modalStoreOf(session.sessionId).set(true)
++          return Promise.resolve<'handled'>('handled')
++        },
++      }), `dsh-context: /${name} command`)
++    }
+   })
+ }
+diff --git a/src/client/index.ts b/src/client/index.ts
+index a197e3a..c1a865e 100644
+--- a/src/client/index.ts
++++ b/src/client/index.ts
+@@ -52,8 +52,11 @@ import './styles/overview.css'
+ import './styles/contextPanel.css'
+ import './styles/dateRange.css'
+ import './styles/recom.css'
++import './styles/deepseek-chan.css'
+ 
+ const NS = 'dsh-context'
++const PLUGIN_KEY = '@local/dsh-deepseek-context'
++const CONFIG_NS = 'dsh-deepseek-context'
+ 
+ function refreshCostDependents(ctx: ClientCtx): void {
+   try {
+@@ -178,12 +181,12 @@ function apply(ctx: ClientCtx): void {
+     const c = raw as ClientCtx & { configForms?: ConfigFormsFace }
+     const forms = c.configForms
+     if (forms === undefined || typeof forms.get !== 'function' || typeof forms.whileServed !== 'function') return
+-    c.effect(() => settings.attach(forms.get(NS)), 'dsh-context: config forms')
++    c.effect(() => settings.attach(forms.get(CONFIG_NS)), 'dsh-context: config forms')
+     const PluginConfigCard = makePluginConfigCard(kit)
+-    c.effect(() => forms.whileServed([NS], () =>
++    c.effect(() => forms.whileServed([CONFIG_NS], () =>
+       c.slots.inject('plugins.bundle.config', () =>
+         c.slots.register(
+-          { name: 'plugins.bundle.config', key: NS, locale: NS, inject: cardFace },
++          { name: 'plugins.bundle.config', key: PLUGIN_KEY, locale: NS, inject: cardFace },
+           props => h(PluginConfigCard, props as unknown as Parameters<typeof PluginConfigCard>[0]),
+         ),
+       ) as () => void,
+diff --git a/src/client/styles/deepseek-chan.css b/src/client/styles/deepseek-chan.css
+new file mode 100644
+index 0000000..5d4bbb5
+--- /dev/null
++++ b/src/client/styles/deepseek-chan.css
+@@ -0,0 +1,18 @@
++body { --lc-gap: 10px; --lc-canvas: transparent; --lc-subpanel-bg: var(--dsw-alias-bg-layer-2); --lc-control-track: var(--dsw-alias-bg-module-platform); }
++body:not([data-ds-dark-theme]) { --lc-shadow-card: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent); --lc-shadow-tile: none; --lc-shadow-hover: 0 5px 16px color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent); }
++.lc-root { padding: 12px; color: var(--dsw-alias-label-primary); background: transparent; }
++.lc-card { border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg, 16px); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 94%, transparent); box-shadow: 0 1px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }
++body:not([data-ds-dark-theme]) .lc-card { border-radius: var(--dsw-radius-lg, 16px); box-shadow: var(--lc-shadow-card); }
++.lc-card-title { gap: 7px; letter-spacing: 0.01em; }
++.lc-root .lc-card-title-text::before { content: ''; display: inline-block; width: 3px; height: 12px; margin-right: 7px; border-radius: 2px; background: var(--dsw-alias-brand-primary); vertical-align: -1px; }
++body:not([data-ds-dark-theme]) .lc-root .lc-card { padding: 10px 11px; }
++.lc-gran, .lc-kinds { border-radius: 999px; }
++.lc-gran-btn { border-radius: 999px; }
++.lc-searchbox > input { border-radius: 10px; background: var(--dsw-alias-bg-base); border-color: var(--dsw-alias-border-l2); }
++.lc-searchbox > input:focus { border-color: var(--dsw-alias-brand-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent); }
++.lc-modal-card { border-radius: var(--dsw-radius-panel, 28px); border: 1px solid var(--dsw-alias-border-l2); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 96%, var(--dsw-alias-bg-base)); box-shadow: 0 22px 64px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent); }
++.lc-overview-page, .lc-ov-page { background: color-mix(in srgb, var(--dsw-alias-bg-base) 94%, var(--dsw-alias-bg-layer-1)); }
++.lc-tip { border-radius: 10px; border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); }
++body:not([data-ds-dark-theme]) .lc-tip { box-shadow: var(--lc-shadow-card); }
++.lc-events::-webkit-scrollbar, .lc-fa-list::-webkit-scrollbar, .lc-root::-webkit-scrollbar { width: 8px; height: 8px; }
++.lc-events::-webkit-scrollbar-thumb, .lc-fa-list::-webkit-scrollbar-thumb, .lc-root::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 28%, transparent); background-clip: padding-box; }
+diff --git a/src/host/catalog.ts b/src/host/catalog.ts
+index e351c0e..bff3662 100644
+--- a/src/host/catalog.ts
++++ b/src/host/catalog.ts
+@@ -220,7 +220,7 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
+ 
+ function currentVersionOf(): string | undefined {
+   try {
+-    const parsed: unknown = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('dsh-context/package.json')), 'utf8'))
++    const parsed: unknown = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('@local/dsh-deepseek-context/package.json')), 'utf8'))
+     const version = asRecord(parsed)?.version
+     /* v8 ignore next 1 */
+     return typeof version === 'string' && version !== '' ? version : undefined
+diff --git a/src/host/version.ts b/src/host/version.ts
+index a78fd60..893b3a3 100644
+--- a/src/host/version.ts
++++ b/src/host/version.ts
+@@ -12,7 +12,7 @@ const HOME_PROBE_PACKAGES = ['@deepseek-ai/dsh', ...LIBRARY_PROBE_PACKAGES] as c
+ 
+ function ownPackageRoot(): string {
+   try {
+-    return dirname(fileURLToPath(import.meta.resolve('dsh-context/package.json')))
++    return dirname(fileURLToPath(import.meta.resolve('@local/dsh-deepseek-context/package.json')))
+   } catch {
+     /* v8 ignore next */
+     return dirname(fileURLToPath(import.meta.url))

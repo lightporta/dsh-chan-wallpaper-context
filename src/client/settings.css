@@ -1,0 +1,201 @@
+.dsc-settings {
+  --dsc-text: var(--dsw-alias-label-primary);
+  --dsc-muted: var(--dsw-alias-label-secondary);
+  --dsc-surface: var(--dsw-alias-bg-layer-1);
+  --dsc-line: var(--dsw-alias-border-l2);
+  --dsc-ink: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, var(--dsc-text));
+  container-type: inline-size;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--dsc-line);
+  border-radius: 12px;
+  color: var(--dsc-text);
+  background: var(--dsc-surface);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dsc-settings *, .dsc-settings *::before { box-sizing: border-box; }
+.dsc-settings .dsc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 16px;
+}
+
+.dsc-settings figure, .dsc-settings fieldset, .dsc-settings legend {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.dsc-settings .dsc-artwork {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  /* Artwork mattes match the draft Home palette, not the currently saved UI. */
+  background: #1b1c20;
+}
+.dsc-settings .dsc-artwork[data-scheme="light"] { background: #c4cddb; }
+.dsc-settings .dsc-artwork img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-position: right center;
+  object-fit: cover;
+}
+.dsc-settings .dsc-artwork span {
+  margin: 8px;
+  padding: 4px 8px;
+  background: var(--dsc-surface);
+  border-radius: 6px;
+}
+
+.dsc-settings figcaption, .dsc-settings small, .dsc-settings .dsc-feedback {
+  display: block;
+  color: var(--dsc-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.dsc-settings figcaption { margin-top: 8px; }
+.dsc-settings strong { color: var(--dsc-text); font-weight: 600; }
+
+.dsc-settings .dsc-controls { display: grid; gap: 14px; }
+.dsc-settings legend, .dsc-settings label { font-weight: 500; }
+.dsc-settings small { margin-top: 4px; }
+.dsc-settings .dsc-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  margin-top: 6px;
+  background: var(--dsw-alias-bg-base);
+  border: 1px solid var(--dsc-line);
+  border-radius: 9px;
+}
+.dsc-settings .dsc-options label { position: relative; }
+.dsc-settings .dsc-options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.dsc-settings .dsc-options span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 32px;
+  padding: 5px;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+}
+.dsc-settings .dsc-options input:checked + span {
+  background: var(--dsc-surface);
+  box-shadow: inset 0 0 0 1.5px var(--dsc-ink);
+  font-weight: 600;
+}
+.dsc-settings .dsc-options input:focus-visible + span,
+.dsc-settings input:focus-visible, .dsc-settings button:focus-visible {
+  outline: 2px solid var(--dsc-ink);
+  outline-offset: 2px;
+}
+.dsc-settings input:enabled, .dsc-settings button:enabled { cursor: pointer; }
+.dsc-settings :disabled { cursor: not-allowed; }
+.dsc-settings fieldset:disabled, .dsc-settings label:has(input:disabled) { color: var(--dsc-muted); }
+.dsc-settings .dsc-range {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+}
+.dsc-settings .dsc-range span { font-variant-numeric: tabular-nums; }
+.dsc-settings .dsc-range input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--dsc-ink);
+}
+
+.dsc-settings .dsc-toggle, .dsc-settings .dsc-actions {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--dsc-line);
+  gap: 12px;
+}
+.dsc-settings .dsc-toggle { justify-content: space-between; padding: 13px 0; }
+.dsc-settings .dsc-toggle:has(input:enabled) { cursor: pointer; }
+.dsc-settings .dsc-toggle input {
+  appearance: none;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  background: var(--dsw-alias-bg-base);
+  border: 1px solid var(--dsc-muted);
+  border-radius: 12px;
+  margin: 0;
+}
+.dsc-settings .dsc-toggle input::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--dsc-muted);
+}
+.dsc-settings .dsc-toggle input:checked { background: var(--dsc-ink); border-color: var(--dsc-ink); }
+.dsc-settings .dsc-toggle input:checked::before { transform: translateX(16px); background: var(--dsc-surface); }
+.dsc-settings .dsc-toggle input:disabled { opacity: 0.6; }
+
+.dsc-settings .dsc-actions { flex-wrap: wrap; justify-content: flex-end; padding-top: 14px; gap: 8px; }
+.dsc-settings .dsc-feedback { flex: 1 1 160px; }
+.dsc-settings [role="alert"] {
+  display: block;
+  border-inline-start: 3px solid var(--dsw-alias-state-error-primary);
+  padding-inline-start: 8px;
+  color: var(--dsc-text);
+}
+.dsc-settings button {
+  padding: 6px 15px;
+  border: 1px solid var(--dsc-line);
+  border-radius: 8px;
+  background: var(--dsc-surface);
+  color: var(--dsc-text);
+  font: inherit;
+  font-weight: 500;
+}
+.dsc-settings .dsc-save:enabled { background: var(--dsc-ink); color: var(--dsc-surface); }
+.dsc-settings button:disabled { color: var(--dsc-muted); }
+.dsc-settings .dsc-save:disabled { background: var(--dsw-alias-bg-base); }
+.dsc-settings .dsc-options input:enabled:not(:checked):hover + span,
+.dsc-settings button:enabled:hover { box-shadow: inset 0 0 0 1px currentColor; }
+
+@container (max-width: 610px) {
+  .dsc-settings .dsc-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .dsc-settings .dsc-artwork { aspect-ratio: 16 / 9; }
+  .dsc-settings .dsc-artwork[data-avatar="girl"] img { object-position: right 14%; }
+  .dsc-settings .dsc-artwork[data-avatar="child"] img { object-position: right 27%; }
+}
+@container (max-width: 380px) {
+  .dsc-settings .dsc-feedback { flex-basis: 100%; }
+}
+@media (forced-colors: active) {
+  .dsc-settings .dsc-options input:checked + span { outline: 2px solid Highlight; outline-offset: -2px; }
+  .dsc-settings .dsc-toggle input { appearance: auto; }
+  .dsc-settings .dsc-toggle input::before { display: none; }
+}

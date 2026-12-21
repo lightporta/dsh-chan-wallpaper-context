@@ -1,0 +1,41 @@
+import { build } from 'esbuild'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import pkg from './package.json' with { type: 'json' }
+
+await mkdir('dist', { recursive: true })
+const credits = await Promise.all(['schemastery', 'cosmokit'].map(async name =>
+  `@deepseek-ai/${name}\n${await readFile(`node_modules/@deepseek-ai/${name}/LICENSE`, 'utf8')}`))
+await writeFile('dist/THIRD-PARTY.txt', credits.join('\n\n'))
+
+// DSH's package asset endpoint caches by path for a year. Only ship revisioned WebPs.
+await mkdir('lib/assets', { recursive: true })
+const wallpapers = {}
+for (const avatar of ['girl', 'child']) {
+  for (const scheme of ['light', 'dark']) {
+    const stem = `home-${avatar}-${scheme}`
+    const data = await readFile(`assets/wallpapers/${stem}.webp`)
+    const rev = createHash('sha1').update(data).digest('hex').slice(0, 12)
+    const file = `${stem}-${rev}.webp`
+    await writeFile(`lib/assets/${file}`, data)
+    wallpapers[stem] = `plugins/${pkg.name}/assets/${file}`
+  }
+}
+
+const common = { bundle: true, target: 'es2022', logLevel: 'info', legalComments: 'none' }
+await Promise.all([
+  build({
+    ...common, entryPoints: ['src/host/index.ts'], outfile: pkg.exports['.'],
+    platform: 'node', format: 'esm',
+  }),
+  build({
+    ...common, entryPoints: ['src/client/index.ts'], outfile: pkg.exports['./client'],
+    platform: 'browser', format: 'iife', globalName: 'plugin', external: ['react'],
+    loader: { '.css': 'text', '.svg': 'text' },
+    define: { __DSC_WALLS__: JSON.stringify(wallpapers) },
+    // Keep all module evaluation inside the DSH loader's lazy factory.
+    banner: { js: `window.__ModuleLoader__.load({id:${JSON.stringify(pkg.name)},factory(require){
+const __DSC_ASSET__ = path => require.asset(path);` },
+    footer: { js: 'return plugin; }});' },
+  }),
+])

@@ -1,0 +1,52 @@
+{
+  "name": "dsh-chan-wallpaper-context",
+  "version": "0.6.0",
+  "description": "DeepSeek-chan: themes, wallpapers, a reactive Q-style whale-maid companion, live context HUD and an embedded restyled context inspector.",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "type": "module",
+  "engines": { "dsh": "^0.3.0-rc.4" },
+  "exports": {
+    ".": "./dist/host.js",
+    "./client": "./dist/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./assets/*": "./lib/assets/*"
+  },
+  "files": [
+    "dist", "lib/assets", "cordis.patch.yml", "locale/*.json", "icon.svg", "NOTICE.md",
+    "packages/dsh-context/lib", "packages/dsh-context/package.json", "packages/dsh-context/LICENSE",
+    "packages/dsh-context/NOTICE-dsh-deepseek-chan.md", "packages/dsh-context/cordis.patch.yml",
+    "packages/dsh-context/icon.svg", "packages/dsh-context/locale/*.json"
+  ],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-responsive",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "update:ds-context": "node scripts/update-ds-context.mjs"
+  },
+  "dependencies": {
+    "@local/dsh-deepseek-context": "file:./packages/dsh-context"
+  },
+  "devDependencies": {
+    "@deepseek-ai/schemastery": "3.20.1",
+    "@types/react": "19.2.17",
+    "esbuild": "0.28.2",
+    "typescript": "5.8.3"
+  }
+}

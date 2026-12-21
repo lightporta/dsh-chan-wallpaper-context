@@ -1,0 +1,26 @@
+{
+  "upstream": {
+    "name": "dsh-context",
+    "repository": "https://github.com/bowenliang123/dsh-context.git",
+    "tag": "v0.98.0",
+    "commit": "c17673f1d6d7ef576769d0cc53f4fcfab72d409a",
+    "version": "0.98.0",
+    "license": "Apache-2.0"
+  },
+  "vendoredPackage": "@local/dsh-deepseek-context",
+  "vendoredVersion": "0.98.0-dschan.1",
+  "suffix": "dschan.1",
+  "patch": "patches/dsh-context/deepseek-chan.patch",
+  "patchSha256": "e81c3f46003e6fb2c8d2a843b950432d4a6ba4129489420d78f6a54c4f974ae5",
+  "integrations": [
+    "nested package identity",
+    "DeepSeek-chan skin stylesheet",
+    "/ds-context alias",
+    "HUD opens embedded context panel"
+  ],
+  "built": {
+    "hostSha256": "4f2af2c222c583f4d55bff42e9517b40d049dfc549a23712de37f78d9c9b0915",
+    "clientSha256": "ea5608a7e1fb45314f43e0075e7ea057ab8f2be31acc603a8489df9e76aa3661"
+  },
+  "syncedAt": "2026-12-21T20:14:07.414Z"
+}

@@ -1,0 +1,93 @@
+.dsc-scene, .dsc-scene :where(div, svg) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.dsc-scene {
+  overflow: clip;
+  color: var(--dsw-alias-link);
+  container: dsc-scene / size;
+}
+.dsc-caption {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  z-index: 1;
+  max-width: calc(100% - 40px);
+  padding: 5px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 78%, transparent);
+  color: var(--dsw-alias-label-primary);
+  backdrop-filter: blur(8px);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 18px;
+  pointer-events: none;
+}
+.dsc-caption::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-link);
+  vertical-align: 1px;
+}
+.dsc-caption[data-pressure='alert']::before { background: var(--dsw-alias-state-error-primary); }
+.dsc-caption[data-pressure='warm']::before { background: var(--dsw-alias-state-warn-primary); }
+.dsc-home {
+  z-index: -1;
+  background-color: var(--dsw-alias-bg-base);
+}
+.dsc-picture {
+  background-size: cover;
+  background-position: right center;
+  background-repeat: no-repeat;
+}
+.dsc-water { transition: opacity 220ms ease-out; }
+.dsc-picture[data-out='true'] { animation: dsc-dissolve 450ms ease-in-out both; }
+.dsc-scrim {
+  --sea: var(--dsw-alias-bg-base);
+  background:
+    radial-gradient(ellipse 33% 23% at 48% 44%, color-mix(in srgb,var(--sea) 92%,transparent), transparent 100%),
+    linear-gradient(0deg, var(--sea), color-mix(in srgb,var(--sea) 80%,transparent) 13%, transparent 50%),
+    linear-gradient(90deg, color-mix(in srgb,var(--sea) 88%,transparent), color-mix(in srgb,var(--sea) 64%,transparent) 42%, transparent 72%);
+}
+/* Keep the greeting legible when a light illustration sits under dark UI, or vice versa. */
+.dsc-home[data-mixed='true'] .dsc-scrim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 54% 44% at 49% 47%, var(--sea) 4%, color-mix(in srgb,var(--sea) 81%,transparent) 33%, transparent 78%);
+}
+.dsc-sonar { width: 100%; height: 100%; opacity: .19; }
+.dsc-chat .dsc-sonar {
+  opacity: .105;
+  mask-image: linear-gradient(90deg, black, transparent 30% 70%, black);
+}
+.dsc-home .dsc-sweep { animation: dsc-orbit 32s linear infinite; }
+.dsc-home .dsc-mote { animation: dsc-drift 13s ease-in-out infinite alternate; }
+@keyframes dsc-orbit { to { stroke-dashoffset: -335; } }
+@keyframes dsc-drift { from { opacity: .32; } to { transform: translate(13px,-28px); opacity: 1; } }
+@keyframes dsc-dissolve { from { opacity: 1; } to { opacity: 0; } }
+/* Protect the eyes when cover crops a wide or tall window. */
+@container dsc-scene (min-aspect-ratio: 3/2) {
+  .dsc-picture[data-girl='true'] { background-position: right 14%; }
+  .dsc-picture[data-girl='false'] { background-position: right 27%; }
+}
+@container dsc-scene (max-aspect-ratio: 1/1) {
+  .dsc-picture { background-position: 70% center; }
+  .dsc-scrim { background: linear-gradient(0deg,var(--sea),color-mix(in srgb,var(--sea) 90%,transparent) 53%, transparent 80%); }
+}
+.dsc-home[data-still='true'] * { animation: none; transition: none; }
+.dsc-home[data-still='true'] .dsc-picture[data-out='true'] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .dsc-home.dsc-scene * { animation: none; transition: none; }
+  .dsc-home .dsc-picture[data-out='true'] { display: none; }
+}
+@media (max-width: 920px) {
+  .dsc-caption { top: 10px; left: 12px; }
+}
