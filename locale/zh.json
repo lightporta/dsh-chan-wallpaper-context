@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-chan-wallpaper-context",
-    "description": "为 DeepSeek Harness 换上深渊或薄雾主题，在会话标题栏查看实时上下文占用和缓存命中率，并设置首页壁纸。可在「设置 → 常规」的「外观」下方直接换壁纸。统计只在本机计算，不写入模型提示。"
+    "description": "为 DeepSeek Harness 换上深渊或薄雾主题、设置首页壁纸，在会话标题栏查看实时上下文，并养一只独立透明、可拖拽互动的蓝鲸女仆桌面宠物。内嵌重皮肤版上下文检查器；统计只在本机计算，不写入模型提示。"
   },
   "ui": {
     "appearance": "鲸鱼娘外观设置",
@@ -31,23 +31,14 @@
     "showHudHint": "在会话标题栏显示上下文占用、缓存命中率及形象和主题快捷切换。关闭后自动形象仍按实时负载切换。",
     "showCaptions": "显示鲸鱼娘状态文案",
     "showCaptionsHint": "在首页和 HUD 悬停时显示简短状态：新会话、高缓存命中、上下文偏高或刚压缩。",
-    "showPet": "显示 Q 版小鲸宠",
-    "showPetHint": "在对话右下角显示一只 Q 版蓝鲸女仆；她会跟着推理、上下文压力、缓存命中和压缩状态做反应，点击可以摸头。",
+    "showPet": "显示独立透明桌面宠物",
+    "showPetHint": "在 macOS 桌面上打开一个真正的无边框透明置顶小鲸娘窗口：可拖到任意位置、点击摸头、拖动换侧身、双击睡觉，右键呼出互动菜单。关闭后下次加载插件不再启动；当前窗口可从右键菜单退出。",
     "captionFresh": "新的一片海域，随时开始。",
     "captionCacheHigh": "海风正好，缓存命中很给力。",
     "captionPressureHigh": "海面有点挤，考虑压缩上下文吧。",
     "captionPressureWarm": "潮水渐涨，留意上下文占用。",
     "captionCompacted": "刚刚完成压缩，轻装继续。",
     "captionCalm": "海面平静，留足空间继续思考。",
-    "pet.patLabel": "摸摸小鲸娘",
-    "pet.pat": "摸到了，再摸一下也可以。",
-    "pet.fresh": "新会话，先打个招呼～",
-    "pet.calm": "我会安静陪着你干活。",
-    "pet.thinking": "认真思考中，稍等一下…",
-    "pet.cache": "命中很顺，保持这个节奏！",
-    "pet.warm": "水位渐高，我会帮你盯着。",
-    "pet.pressure": "上下文有点满，记得歇一歇。",
-    "pet.compact": "轻装完成，继续出发！",
     "hudLabel": "上下文占用",
     "hudOpenInspector": "打开上下文面板",
     "hudCache": "缓存",

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'">
+  <title>DeepSeek-chan desktop pet</title>
+  <link rel="stylesheet" href="pet.css">
+</head>
+<body>
+  <main id="stage" aria-label="DeepSeek-chan desktop pet">
+    <div id="bubble" role="status" aria-live="polite"></div>
+    <div id="pet" role="button" tabindex="0" aria-label="Pat the little whale maid">
+      <span id="sparkles" aria-hidden="true"><i>✦</i><i>✧</i><i>·</i></span>
+      <img id="front" src="assets/front.png" alt="DeepSeek-chan blue whale maid" draggable="false">
+      <img id="side" src="assets/side.png" alt="" draggable="false">
+      <img id="back" src="assets/back.png" alt="" draggable="false">
+      <span id="zzz" aria-hidden="true">Z z z</span>
+    </div>
+  </main>
+  <script src="bridge.js"></script>
+  <script src="pet.js"></script>
+</body>
+</html>

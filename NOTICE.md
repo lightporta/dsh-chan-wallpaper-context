@@ -4,11 +4,11 @@
 
 DeepSeek 女仆版角色设计：ZipZipPipe · [《AI娘化》及作者授权说明](https://www.pixiv.net/artworks/148186519) · [《大AI和小AI们》](https://www.bilibili.com/video/BV1tE9XBbErS/) · [作者声明](https://www.bilibili.com/opus/1247156596114456581)。
 
-本插件的 `icon.svg` 是依据上述角色设定并参考本项目提供的 Q 版壁纸重新绘制的头像。改动包括构图、配色、简化发饰与矢量化，不是作者发布的原始头像文件。角色设计及本图标演绎遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)：保留署名、标注修改、非商业使用、相同方式共享。
+本插件的 `icon.png`、`desktop-pet/assets/front.png`、`side.png`、`back.png` 及 `assets/deepseek-chan-sheet.png` 来自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 的 `dsh-pet/assets/main-character.png` 角色三视图。本项目裁剪三视图、抠除白底、生成透明 PNG 与圆形插件头像；该仓库 README 说明代码为 MIT，素材允许开源使用并受角色原型 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 约束。保留上善无形与 ZipZipPipe 署名、标注裁剪/抠图改动、非商业使用、相同方式共享。
 
 四张壁纸来自本地项目提供的原始图像，本包仅转换格式并在界面叠加蒙层。未独立核实各张壁纸绘者与额外权利；此署名不另行授予壁纸的分发或商用许可。非官方项目，与 DeepSeek 无隶属或背书关系。
 
-Original whale girl: Shangshan (上善无形). DeepSeek maid adaptation: ZipZipPipe. The avatar is a new, simplified vector portrait based on that design and the project-supplied chibi artwork, **not** the author's original file. The character adaptation and this icon are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Retain attribution, identify changes, use noncommercially and share alike. The four wallpapers were supplied with the project and converted to WebP. No additional rights to those images are granted. Unofficial fan project.
+Original whale girl: Shangshan (上善无形). DeepSeek maid adaptation: ZipZipPipe. The avatar sheet and transparent desktop-pet sprites are cropped/alpha-extracted from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) (`dsh-pet/assets/main-character.png`). The character artwork is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Retain attribution, identify our cropping/matting changes, use noncommercially and share alike. The four wallpapers were supplied with the project and converted to WebP. No additional rights to those images are granted. Unofficial fan project.
 
 ## Context inspector
 
@@ -16,4 +16,4 @@ The embedded context inspector under `packages/dsh-context` is a modified vendor
 
 ## Companion inspiration
 
-The reactive companion behavior was informed by studying [hagemi-pet-agy](https://github.com/KCFindstr/hagemi-pet-agy) (MIT code; its Gemini character art is an independent CC BY-NC-SA work we did not copy) and the DeepSeek pet community, including [Mrzhailiming/deepseek-pet](https://github.com/Mrzhailiming/deepseek-pet) (MIT). No source code or image assets from these projects are included here. Our `icon.svg` and pet component are original vector/code art for the ZipZipPipe-adapted blue whale maid, distributed under CC BY-NC-SA 4.0.
+The floating desktop pet architecture was informed by [hagemi-pet-agy](https://github.com/KCFindstr/hagemi-pet-agy) (MIT code; its Gemini character art is not used). Our `desktop-pet/main.m`, HTML/CSS/JS and build script are original AppKit/WKWebView code. Character sprites come from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet), whose code is MIT; its character assets follow CC BY-NC-SA 4.0. No source code from hagemi-pet-agy or dsh-pet was copied.

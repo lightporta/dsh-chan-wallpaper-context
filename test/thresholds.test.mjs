@@ -7,7 +7,6 @@ import {
 import { foldTelemetry, initTelemetryState, telemetryView } from '../src/host/fold.ts'
 import { clearLive, getLiveSnapshot, publishLive, subscribeLive } from '../src/client/live.ts'
 import { statusCaption } from '../src/client/captions.ts'
-import { petMood } from '../src/client/pet-mood.ts'
 
 test('pressure thresholds are unrounded and inclusive as specified', () => {
   assert.equal(pressureState(null), 'unknown')
@@ -91,16 +90,4 @@ test('bilingual status captions react to real context states', () => {
   assert.equal(statusCaption({ ...fresh, sessionId: 'a', utilizationPct: 91, cacheHitRate: 0.95, pressure: 'alert' }, t), 'captionPressureHigh')
   assert.equal(statusCaption({ ...fresh, sessionId: 'a', utilizationPct: 30, cacheHitRate: 0.95, pressure: 'alert', compactPulse: true }, t), 'captionCompacted')
   assert.equal(statusCaption({ ...fresh, sessionId: 'a', utilizationPct: 30, cacheHitRate: 0.5, pressure: 'calm' }, t), 'captionCalm')
-})
-
-test('chibi companion prioritizes interaction and real agent states', () => {
-  const base = { sessionId: null, utilizationPct: null, reasoning: false, cacheHitRate: null, pressure: 'unknown', compactPulse: false }
-  assert.equal(petMood(base), 'fresh')
-  assert.equal(petMood(base, true), 'pat')
-  assert.equal(petMood({ ...base, sessionId: 's', utilizationPct: 20, cacheHitRate: .95, pressure: 'calm' }), 'cache')
-  assert.equal(petMood({ ...base, sessionId: 's', utilizationPct: 20, reasoning: true, pressure: 'calm' }), 'thinking')
-  assert.equal(petMood({ ...base, sessionId: 's', utilizationPct: 70, pressure: 'warm' }), 'warm')
-  assert.equal(petMood({ ...base, sessionId: 's', utilizationPct: 90, pressure: 'alert', reasoning: true }), 'pressure')
-  assert.equal(petMood({ ...base, sessionId: 's', utilizationPct: 30, pressure: 'calm' }), 'calm')
-  assert.equal(petMood({ ...base, sessionId: 's', utilizationPct: 30, pressure: 'alert', compactPulse: true, reasoning: true }), 'compact')
 })

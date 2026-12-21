@@ -4,7 +4,6 @@ import { resolveAvatar } from '../shared/telemetry'
 import { appearance, nextLayers, wallpaper, wallpaperTone, type Picture, type Refs, type Synced } from './theme'
 import { getLiveSnapshot, subscribeLive } from './live'
 import { statusCaption } from './captions'
-import { Pet } from './Pet'
 import css from './theme.css'
 
 export interface FrameProps {
@@ -87,7 +86,6 @@ export function Frame({ hero, useTheme, useMediaQuery, t, children, config }: Fr
   const mode = useField(config.themeMode, defaults.themeMode)
   const live = React.useSyncExternalStore(subscribeLive, getLiveSnapshot)
   const showCaptions = useField(config.showCaptions, defaults.showCaptions)
-  const showPet = useField(config.showPet, defaults.showPet)
   // The scroll body remains a direct flex child in both phases. Never key the
   // subtree containing the user's draft, selection, transcript or scroll state.
   return <>
@@ -97,7 +95,6 @@ export function Frame({ hero, useTheme, useMediaQuery, t, children, config }: Fr
     {hero && showCaptions && <div className="dsc-caption" data-pressure={live.pressure} role="status" aria-live="polite">
       {statusCaption(live, t)}
     </div>}
-    {showPet && <Pet t={t} />}
     {children}
   </>
 }

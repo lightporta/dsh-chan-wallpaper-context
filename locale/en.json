@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-chan-wallpaper-context",
-    "description": "Choose Abyss or Mist for DeepSeek Harness, see live context occupancy and cache hits in the session header, and set a Home wallpaper below Appearance in Settings → General. Telemetry stays local and never enters model prompts."
+    "description": "Give DeepSeek Harness Abyss or Mist themes, Home wallpapers, live context telemetry and a real frameless transparent desktop whale-maid pet you can drag and pat, plus an embedded restyled context inspector. Telemetry stays local and never enters model prompts."
   },
   "ui": {
     "appearance": "DeepSeek-chan appearance",
@@ -31,23 +31,14 @@
     "showHudHint": "Show live context occupancy, cache hits, and avatar/theme quick toggles in the session header. Auto avatar still follows live load when hidden.",
     "showCaptions": "Show DeepSeek-chan status captions",
     "showCaptionsHint": "Show a quiet status line on Home and when hovering the HUD: fresh session, strong cache hits, rising pressure, or recent compaction.",
-    "showPet": "Show chibi whale companion",
-    "showPetHint": "Show a Q-style blue whale maid in the lower-right corner. She reacts to reasoning, cache hits, context pressure and compaction; click to pat her.",
+    "showPet": "Show the independent transparent desktop pet",
+    "showPetHint": "Open a real frameless, transparent, always-on-top whale-maid window on macOS. Drag her anywhere, click to pat, drag to turn sideways, double-click to sleep, right-click for the interaction menu. Turning this off prevents launch on the next plugin reload; quit a running pet from its right-click menu.",
     "captionFresh": "Fresh waters. Ready when you are.",
     "captionCacheHigh": "The breeze is right and cache hits are high.",
     "captionPressureHigh": "Things are getting cramped. Consider compacting context.",
     "captionPressureWarm": "The tide is rising. Keep an eye on context usage.",
     "captionCompacted": "Just compacted. Lighter sails ahead.",
     "captionCalm": "Calm waters, with room to think.",
-    "pet.patLabel": "Pat the little whale maid",
-    "pet.pat": "Head pat received… one more is fine too.",
-    "pet.fresh": "Fresh waters! Say hello when ready.",
-    "pet.calm": "I will quietly keep you company.",
-    "pet.thinking": "Thinking carefully… just a moment.",
-    "pet.cache": "Cache hits are flowing nicely!",
-    "pet.warm": "The tide is rising. I am watching it.",
-    "pet.pressure": "Context is getting full. Time for a breather.",
-    "pet.compact": "Lighter sails, ready to go!",
     "hudLabel": "Context usage",
     "hudOpenInspector": "Open context inspector",
     "hudCache": "Cache",

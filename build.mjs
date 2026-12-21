@@ -31,7 +31,7 @@ await Promise.all([
   build({
     ...common, entryPoints: ['src/client/index.ts'], outfile: pkg.exports['./client'],
     platform: 'browser', format: 'iife', globalName: 'plugin', external: ['react'],
-    loader: { '.css': 'text', '.svg': 'text' },
+    loader: { '.css': 'text' },
     define: { __DSC_WALLS__: JSON.stringify(wallpapers) },
     // Keep all module evaluation inside the DSH loader's lazy factory.
     banner: { js: `window.__ModuleLoader__.load({id:${JSON.stringify(pkg.name)},factory(require){

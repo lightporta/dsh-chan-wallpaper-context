@@ -1,7 +1,7 @@
 {
   "name": "dsh-chan-wallpaper-context",
-  "version": "0.6.0",
-  "description": "DeepSeek-chan: themes, wallpapers, a reactive Q-style whale-maid companion, live context HUD and an embedded restyled context inspector.",
+  "version": "0.7.0",
+  "description": "DeepSeek-chan: themes, wallpapers, a real transparent desktop whale-maid pet, live context HUD and an embedded restyled context inspector.",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",
@@ -11,11 +11,12 @@
     "./client": "./dist/client.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
+    "./icon": "./icon.png",
     "./assets/*": "./lib/assets/*"
   },
   "files": [
-    "dist", "lib/assets", "cordis.patch.yml", "locale/*.json", "icon.svg", "NOTICE.md",
+    "dist", "lib/assets", "cordis.patch.yml", "locale/*.json", "icon.png", "NOTICE.md",
+    "desktop-pet", "assets/deepseek-chan-sheet.png", "scripts/prepare-pet-art.py",
     "packages/dsh-context/lib", "packages/dsh-context/package.json", "packages/dsh-context/LICENSE",
     "packages/dsh-context/NOTICE-dsh-deepseek-chan.md", "packages/dsh-context/cordis.patch.yml",
     "packages/dsh-context/icon.svg", "packages/dsh-context/locale/*.json"

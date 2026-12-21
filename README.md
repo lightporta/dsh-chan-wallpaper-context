@@ -15,7 +15,9 @@ host-side context HUD and an embedded, restyled `dsh-context` inspector.
   avatar/theme quick toggles in the session header.
 - Auto avatar: Child at low load; Girl at `>= 40%` context or active reasoning.
 - Optional EN/简体中文 status captions on Home and HUD hover.
-- **Q-style whale-maid companion**: a new original chibi avatar (also the plugin icon) lives in the lower-right corner, reacts to reasoning, cache hits, context pressure and compaction, and bounces with a speech bubble when patted. Toggle with `showPet`.
+- **Real transparent desktop pet (macOS)**: a frameless, always-on-top native window with the full-body community blue-whale-maid character from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) (design by ZipZipPipe). She has front/side/back views, breathes and wiggles while idle, can be dragged anywhere across the desktop, turns sideways while dragged, jumps with a speech bubble and sparkles when patted, sleeps on double-click, and has a right-click menu. Position is remembered. The plugin icon is her portrait. No in-page badge.
+
+[<img src="docs/desktop-pet-preview.png" width="320" alt="Desktop pet rendered snapshot">](docs/desktop-pet-preview.png)
 - Embedded `dsh-context v0.98.0` child plugin with upstream statistics,
   timeline, events, browser and Fleet, skinned for DeepSeek-chan.
 - Clicking the HUD ring opens the embedded context panel. `/context` and
@@ -28,6 +30,7 @@ Requires DeepSeek Harness `0.3.0-rc.4` (peer range `^0.3.0-rc.4`).
 ```bash
 corepack pnpm install --ignore-scripts
 npm run build
+bash scripts/build-desktop-pet.sh   # macOS only; rebuilds the bundled arm64 native pet app
 ```
 
 Install this directory as a local bundle in DSH Plugins, or use the plugin
@@ -50,7 +53,9 @@ native appearance row. Preferences are stored as Host volatile fields:
 | `reduceMotion` | boolean | `false` |
 | `showHud` | boolean | `true` |
 | `showCaptions` | boolean | `true` |
-| `showPet` | boolean | `true` |
+| `showPet` | boolean | `true` (controls launch on next plugin reload) |
+
+The desktop pet currently targets macOS 12+ (AppKit + WKWebView, arm64 build included; source is in `desktop-pet/main.m`). Its mood animations are local and interaction-driven; it does not yet read DSH session telemetry. Windows/Linux keep the in-app HUD/captions without launching the native window.
 
 Telemetry runs on the Host via the read-only `deepseekChanHudV1` projection;
 it never injects prompt tokens or writes session events. Only a bounded summary
@@ -82,7 +87,7 @@ the installed child untouched. See [docs/DS-CONTEXT.md](docs/DS-CONTEXT.md).
   Apache-2.0; original LICENSE and NOTICE are preserved under `packages/dsh-context`.
 - UI theme + context telemetry originally inspired by `gemini-chan-theme` and
   `dsh-context`; our implementation is self-contained.
-- Companion behavior inspired by [hagemi-pet-agy](https://github.com/KCFindstr/hagemi-pet-agy)
-  and [DeepSeek pet](https://github.com/Mrzhailiming/deepseek-pet); no code or art was copied.
+- Desktop pet architecture inspired by [hagemi-pet-agy](https://github.com/KCFindstr/hagemi-pet-agy)
+  (floating, draggable, reactive character); implementation is our native AppKit/WKWebView code. Character sheet and transparent sprites are derived from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) and remain under the community character's CC BY-NC-SA 4.0 terms.
 
 See [NOTICE.md](NOTICE.md) for full attribution.

@@ -12,7 +12,9 @@
 - 会话标题栏实时上下文环（`已用 / 上限`）、缓存命中率、压力颜色和形象/主题快捷切换。
 - Auto 形象：低载用幼年；上下文达到 `40%` 或正在推理时切换少女。
 - 可选 EN/简体中文状态文案，在首页与 HUD 悬停时显示。
-- **Q 版蓝鲸女仆小宠**：新的原创 Q 版头像同时作为插件图标，常驻右下角，会随推理、缓存命中、上下文压力和压缩状态做表情与动作；点击可以摸头并弹出气泡。可用 `showPet` 关闭。
+- **真正的独立透明桌面宠物（macOS）**：无边框、始终置顶的原生窗口，选用 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 里 ZipZipPipe 设计的社区蓝鲸女仆全身形象。有正/侧/背三视图，待机会呼吸摇摆；可拖到桌面任意位置，拖动时侧身并带起落感；点击摸头会跳起来、冒星星和气泡；双击睡觉；右键有互动菜单；位置会记住。插件图标也换成她的头像。不再是页面里的圆形挂件。
+
+[<img src="docs/desktop-pet-preview.png" width="320" alt="桌面宠物实际渲染快照">](docs/desktop-pet-preview.png)
 - 内嵌经鲸鱼娘皮肤改造的 `dsh-context v0.98.0` 子插件，保留统计、时间线、事件、浏览器、Fleet。
 - 点击 HUD 占用环打开右侧上下文面板；`/context` 与 `/ds-context` 打开同一模态框。
 
@@ -23,6 +25,7 @@
 ```bash
 corepack pnpm install --ignore-scripts
 npm run build
+bash scripts/build-desktop-pet.sh   # 仅 macOS；重建随包分发的 arm64 原生桌宠应用
 ```
 
 把本目录作为本地 bundle 安装到 DSH，或使用插件管理器传入项目路径。原独立 `dsh-context` bundle 应保持停用，因为本插件已内嵌修改版子插件并接管 `/context`。
@@ -40,7 +43,9 @@ npm run build
 | `reduceMotion` | boolean | `false` |
 | `showHud` | boolean | `true` |
 | `showCaptions` | boolean | `true` |
-| `showPet` | boolean | `true` |
+| `showPet` | boolean | `true`（控制下次重载插件时是否自动启动） |
+
+桌面宠物目前面向 macOS 12+（AppKit + WKWebView，仓库包含 arm64 预编译应用，源码在 `desktop-pet/main.m`）。心情动作是本地互动驱动的，尚未读取 DSH 会话遥测；Windows/Linux 仍只有页面内 HUD 和状态文案，不会启动原生窗口。当前运行中的宠物可从右键菜单「退出桌面宠物」关闭，之后把 `showPet` 关掉并重载插件即可不再自动出现。
 
 遥测只在 Host 通过只读投影 `deepseekChanHudV1` 计算，不向模型提示注入 token，也不写会话日志。只有有界摘要送到 HUD；未知值显示 `—` / `null`，不虚构成本或占用。
 
@@ -60,6 +65,6 @@ npm run update:ds-context -- --tag v0.98.0
 - 角色：原鲸鱼娘原型上善无形（Shangshan），DeepSeek 女仆版设计 ZipZipPipe，[原作](https://www.pixiv.net/artworks/148186519)，CC BY-NC-SA 4.0。本插件 SVG 头像为重新绘制的改编作品，非作者原始文件。要求署名、非商业使用、相同方式共享。
 - 内嵌上下文检查器：`dsh-context v0.98.0`，bowenliang123，Apache-2.0；`packages/dsh-context` 下保留原 LICENSE 与声明。
 - 主题与上下文遥测最初受 `gemini-chan-theme` 和 `dsh-context` 启发，本实现自包含。
-- 小宠互动设计参考了 [hagemi-pet-agy](https://github.com/KCFindstr/hagemi-pet-agy) 和 [DeepSeek pet](https://github.com/Mrzhailiming/deepseek-pet)，未复制其代码或素材。
+- 桌宠架构参考了 [hagemi-pet-agy](https://github.com/KCFindstr/hagemi-pet-agy) 的悬浮、可拖动、有反应的角色思路；实现是本项目原创的 AppKit/WKWebView 原生代码。立绘与透明三视图取自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)，继续遵循社区角色的 CC BY-NC-SA 4.0 授权。
 
 完整声明见 [NOTICE.md](NOTICE.md)。
