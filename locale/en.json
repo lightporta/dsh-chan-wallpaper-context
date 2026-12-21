@@ -32,7 +32,7 @@
     "showCaptions": "Show DeepSeek-chan status captions",
     "showCaptionsHint": "Show a quiet status line on Home and when hovering the HUD: fresh session, strong cache hits, rising pressure, or recent compaction.",
     "showPet": "Show the independent transparent desktop pet",
-    "showPetHint": "Open a real frameless, transparent, always-on-top whale-maid window on macOS. Drag her anywhere, click to pat, drag to turn sideways, double-click to sleep, right-click for the interaction menu. Turning this off prevents launch on the next plugin reload; quit a running pet from its right-click menu.",
+    "showPetHint": "Whether the macOS transparent desktop pet launches on the next plugin load. For a running pet, right-click → Settings… and use “Show pet on desktop” to show/hide manually, or toggle from the fish menu-bar item; hiding keeps the process alive so she can return.",
     "captionFresh": "Fresh waters. Ready when you are.",
     "captionCacheHigh": "The breeze is right and cache hits are high.",
     "captionPressureHigh": "Things are getting cramped. Consider compacting context.",

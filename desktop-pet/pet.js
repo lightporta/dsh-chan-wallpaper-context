@@ -22,6 +22,35 @@ const lines = zh
 const pet = document.getElementById('pet')
 const bubble = document.getElementById('bubble')
 const resizeHandle = document.getElementById('resize-handle')
+const gear = document.getElementById('gear')
+const moodLines = zh
+  ? {
+      calm: ['我会安静陪着你。', '今天也要一起加油。', '……就一口白饭，可以的。'],
+      happy: ['嘿嘿，今天心情很好！', '摸头摸头，再摸一下。', '工作顺利，奖励一碗白饭！'],
+      shy: ['唔……别一直盯着我看。', '夸、夸我也没用啦……', '脸有点热，是天气的原因。'],
+      angry: ['哼！才不是大肥鱼！', '再戳我就要鼓腮了。', '……真当我是便宜货啊。'],
+      sleepy: ['哈啊……我先眯一会儿。', '好困，女仆也要午休的。', 'Zzz……梦里有一大碗白饭。'],
+      surprised: ['诶？！突然叫我干嘛。', '吓我一跳，尾巴都炸了。', '等等，我还没准备好！'],
+      thinking: ['让我想想……', '这个问题有点意思。', '正在认真思考中，别催。'],
+      hungry: ['……就一口，真的就一口。', '白米饭……想吃白米饭。', '老大，今天管饭吗？'],
+      sad: ['呜……被说胖了。', '哼，不理你了。', '今天的风有点凉。'],
+      working: ['工作模式，认真脸。', '这些 token 交给我看着。'],
+      pat: ['摸到了，再摸一下也可以。', '唔……算你识相。'],
+    }
+  : {
+      calm: ['I will quietly keep you company.', 'Let us get through today together.', '...Just one bowl of rice, okay?'],
+      happy: ['Hehe, I am in a good mood today!', 'Pat me again, that feels nice.', 'Good work! I deserve rice.'],
+      shy: ['Um... stop staring at me.', 'Flattery will not work on me...', 'My cheeks are warm, that is all.'],
+      angry: ['Hmph! I am NOT a fat fish!', 'Poke me again and I will puff up.', '...Do I look cheap to you?'],
+      sleepy: ['Yawn... I will rest my eyes.', 'Even a maid needs a nap.', 'Zzz... a giant bowl of rice...'],
+      surprised: ['Eh?! You called me?', 'You startled me, my tail puffed up.', 'Wait, I am not ready yet!'],
+      thinking: ['Let me think...', 'That is an interesting question.', 'Thinking carefully, no rush.'],
+      hungry: ['...Just one bite, really.', 'Rice... I want white rice.', 'Boss, is dinner included today?'],
+      sad: ['Sniff... you called me fat.', 'Hmph, I am not talking to you.', 'The wind is a little cold today.'],
+      working: ['Work mode, serious face.', 'I will keep an eye on those tokens.'],
+      pat: ['Head pat received. One more is fine too.', 'Hmph... I suppose you have good taste.'],
+    }
+let manualMood = 'auto'
 let bubbleTimer = 0
 let patTimer = 0
 let state = 'idle'
@@ -46,6 +75,20 @@ function setState(next) {
   pet.classList.toggle('working', next === 'working')
   pet.classList.toggle('thinking', next === 'thinking')
   pet.classList.remove('patting')
+  if (!pet.dataset.mood || pet.dataset.mood === 'auto') pet.dataset.mood = next === 'sleeping' ? 'sleepy' : next === 'working' ? 'working' : next === 'thinking' ? 'thinking' : 'calm'
+}
+function express(mood, speak = true, duration = 0) {
+  const map = { calm: 'idle', happy: 'idle', shy: 'idle', angry: 'idle', sleepy: 'sleeping', surprised: 'idle', thinking: 'thinking', hungry: 'idle', sad: 'idle', working: 'working', pat: 'idle' }
+  setState(map[mood] || 'idle')
+  pet.dataset.mood = mood
+  if (mood === 'sleepy') { setView('side'); pet.style.setProperty('--side-flip', '1') }
+  else if (state !== 'working') setView('front')
+  if (speak) setBubble(pick(moodLines[mood] || moodLines.calm), duration || 3000)
+  if (duration) setTimeout(() => { if (pet.dataset.mood === mood && manualMood === 'auto' && mood !== 'sleepy') pet.dataset.mood = 'calm' }, duration)
+}
+function setExpression(mood) {
+  manualMood = mood === 'auto' ? 'auto' : mood
+  express(manualMood === 'auto' ? 'calm' : manualMood)
 }
 function pat() {
   if (state === 'sleeping') {
@@ -60,23 +103,17 @@ function pat() {
   pet.classList.add('patting')
   clearTimeout(patTimer)
   patTimer = setTimeout(() => pet.classList.remove('patting'), 1050)
-  setBubble(pick(lines.pat))
+  express('happy', true, 2600)
+  setBubble(pick(moodLines.pat || moodLines.happy))
 }
 function sleep() {
-  setState('sleeping')
-  setView('side')
-  pet.style.setProperty('--side-flip', '1')
-  setBubble(pick(lines.sleep), 2800)
+  express('sleepy')
 }
 function work() {
-  setState('working')
-  setView('front')
-  setBubble(pick(lines.work), 2800)
+  express('working')
 }
 function think() {
-  setState('thinking')
-  setView('front')
-  setBubble(pick(lines.pat) === lines.pat[0] ? (zh ? '让我想想……' : 'Let me think...') : (zh ? '正在认真思考中……' : 'Thinking carefully...'), 2600)
+  express('thinking')
 }
 function turn() {
   if (state === 'sleeping') return
@@ -93,6 +130,7 @@ function handleCommand(command) {
   else if (command === 'sleep') { state === 'sleeping' ? pat() : sleep() }
   else if (command === 'work') work()
   else if (command === 'turn') turn()
+  else if (command.startsWith('expression:')) setExpression(command.slice('expression:'.length))
 }
 
 pet.addEventListener('pointerdown', event => {
@@ -183,11 +221,22 @@ setState('idle')
 setView('front')
 setTimeout(() => setBubble(pick(lines.hello), 3600), 500)
 setTimeout(() => { if (state === 'idle' && !dragStart) turn() }, 26000)
+const autoMoods = ['happy', 'shy', 'thinking', 'hungry', 'sleepy', 'surprised', 'angry', 'sad', 'calm']
 let idlePats = 0
 setInterval(() => {
-  if (dragStart || state !== 'idle') return
+  if (dragStart || manualMood !== 'auto') return
   idlePats += 1
-  if (idlePats % 3 === 0) sleep()
-  else think()
-  setTimeout(() => { if (state === 'thinking' || state === 'working') setState('idle') }, 4200)
-}, 28000)
+  const mood = autoMoods[Math.floor(Math.random() * autoMoods.length)]
+  express(mood, true, mood === 'sleepy' ? 6500 : 3600)
+  if (mood === 'sleepy') setTimeout(() => { if (state === 'sleeping' && manualMood === 'auto') express('calm', false) }, 6600)
+}, 12000)
+
+gear.addEventListener('pointerdown', event => {
+  if (event.button !== 0) return
+  event.preventDefault()
+  event.stopPropagation()
+  window.chanPet?.settings()
+})
+gear.addEventListener('keydown', event => {
+  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.chanPet?.settings() }
+})

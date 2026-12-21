@@ -5,6 +5,46 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 #resize-handle { position: absolute; right: 10px; bottom: 12px; z-index: 22; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid rgba(86, 115, 170, .3); border-radius: 9px; background: rgba(255, 254, 250, .72); color: #304a85; font-size: 19px; line-height: 1; cursor: nwse-resize; opacity: .28; touch-action: none; transition: opacity .15s ease, background .15s ease, transform .15s ease; }
 #stage:hover #resize-handle, #resize-handle:focus-visible { opacity: .95; }
 #resize-handle:hover { background: rgba(255, 254, 250, .98); transform: scale(1.06); }
+#gear { position: absolute; right: 44px; bottom: 12px; z-index: 22; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid rgba(86, 115, 170, .3); border-radius: 9px; background: rgba(255, 254, 250, .72); color: #304a85; font-size: 18px; line-height: 1; cursor: pointer; opacity: .18; touch-action: none; transition: opacity .15s ease, background .15s ease, transform .15s ease; }
+#stage:hover #gear, #gear:focus-visible { opacity: .92; }
+#gear:hover { background: rgba(255, 254, 250, .98); transform: rotate(25deg); }
+#fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+#fx i { position: absolute; font-style: normal; opacity: 0; transform: scale(.5); transition: opacity .2s ease; }
+.fx-heart { color: #ff7f9f; text-shadow: 0 0 8px rgba(255, 190, 205, .9); font-size: 24px; left: 40px; top: 68px; }
+.fx-heart.two { left: 226px; top: 98px; font-size: 18px; color: #ff9bb2; }
+.fx-blush { width: 26px; height: 12px; border-radius: 50%; background: rgba(255, 130, 150, .6); filter: blur(2px); top: 212px; }
+.fx-blush.left { left: 76px; } .fx-blush.right { right: 76px; }
+.fx-note { color: #69c7ff; font-size: 28px; right: 30px; top: 34px; text-shadow: 0 2px 5px rgba(16, 50, 110, .4); }
+.fx-question { color: #e6f3ff; font: 800 34px/1 Georgia, serif; right: 34px; top: 30px; text-shadow: 0 2px 8px rgba(17, 43, 96, .7); }
+.fx-exclaim { color: #ffe173; font: 800 36px/1 Georgia, serif; right: 36px; top: 22px; text-shadow: 0 2px 8px rgba(30, 43, 90, .7); }
+.fx-anger { width: 22px; height: 22px; right: 38px; top: 50px; background: linear-gradient(#ff7388, #ff7388) center/100% 3px no-repeat, linear-gradient(#ff7388, #ff7388) center/3px 100% no-repeat; transform: rotate(45deg); border-radius: 3px; box-shadow: 0 0 8px rgba(255, 120, 140, .6); }
+.fx-sweat { color: #9be6ff; font-size: 22px; right: 42px; top: 64px; text-shadow: 0 0 8px rgba(125, 224, 255, .8); }
+.fx-tear { color: #8cd9ff; font-size: 14px; left: 78px; top: 206px; box-shadow: 0 0 8px rgba(130, 225, 255, .9); border-radius: 50%; width: 8px; height: 8px; }
+.fx-rice { font-size: 26px; right: 28px; top: 60px; filter: drop-shadow(0 2px 4px rgba(32, 47, 91, .35)); }
+#pet[data-mood="happy"] .fx-heart, #pet[data-mood="pat"] .fx-heart { opacity: 1; animation: dsc-heart 1.8s ease-in-out infinite; }
+#pet[data-mood="happy"] .fx-heart.two, #pet[data-mood="pat"] .fx-heart.two { animation-delay: .5s; }
+#pet[data-mood="shy"] .fx-blush { opacity: 1; transform: scale(1); }
+#pet[data-mood="shy"] .fx-heart.two { opacity: .9; transform: scale(1); }
+#pet[data-mood="angry"] .fx-anger { opacity: 1; transform: rotate(45deg) scale(1); animation: dsc-anger .5s ease-in-out infinite alternate; }
+#pet[data-mood="sleepy"] .fx-note { opacity: 1; animation: dsc-float 2.4s ease-in-out infinite; }
+#pet[data-mood="surprised"] .fx-exclaim { opacity: 1; animation: dsc-pop .45s ease-out both; }
+#pet[data-mood="thinking"] .fx-question { opacity: 1; animation: dsc-float 2.2s ease-in-out infinite; }
+#pet[data-mood="hungry"] .fx-rice { opacity: 1; animation: dsc-wiggle 1.6s ease-in-out infinite; }
+#pet[data-mood="sad"] .fx-tear { opacity: 1; animation: dsc-tear 1.5s ease-in infinite; }
+#pet[data-mood="working"] .fx-sweat { opacity: 1; animation: dsc-float 1.7s ease-in-out infinite; }
+#pet[data-mood="shy"] { animation: dsc-shy 1.5s ease-in-out infinite; }
+#pet[data-mood="angry"] { animation: dsc-angry .4s ease-in-out infinite alternate; }
+#pet[data-mood="surprised"] { animation: dsc-surprised .45s ease-out 1; }
+#pet[data-mood="hungry"] { animation: dsc-hungry 1.3s ease-in-out infinite; }
+@keyframes dsc-heart { 0%,100% { opacity: .75; transform: translateY(0) scale(.9) rotate(-8deg); } 50% { opacity: 1; transform: translateY(-8px) scale(1.12) rotate(6deg); } }
+@keyframes dsc-anger { from { transform: rotate(40deg) scale(.9); } to { transform: rotate(50deg) scale(1.12); } }
+@keyframes dsc-float { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(5deg); } }
+@keyframes dsc-pop { 0% { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes dsc-tear { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(18px); } }
+@keyframes dsc-shy { 0%,100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg) translateY(-2px); } }
+@keyframes dsc-angry { from { transform: translateX(-1.5px) scale(1.015); } to { transform: translateX(1.5px) scale(.99); } }
+@keyframes dsc-surprised { 0% { transform: scale(1,1); } 45% { transform: translateY(-10px) scale(.96,1.06); } 100% { transform: scale(1,1); } }
+@keyframes dsc-hungry { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(1deg); } }
 #pet { position: relative; width: 286px; height: 370px; display: flex; justify-content: center; align-items: flex-end; cursor: grab; transform-origin: 50% 100%; -webkit-app-region: no-drag; filter: drop-shadow(0 12px 10px rgba(18, 36, 82, .24)); animation: dsc-idle 4.6s ease-in-out infinite; touch-action: none; }
 #pet:active { cursor: grabbing; }
 #pet img { position: absolute; bottom: 0; left: 50%; width: auto; height: 100%; max-width: none; transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity .12s ease; user-select: none; -webkit-user-drag: none; }
