@@ -16,6 +16,7 @@ host-side context HUD and an embedded, restyled `dsh-context` inspector.
 - Auto avatar: Child at low load; Girl at `>= 40%` context or active reasoning.
 - Optional EN/简体中文 status captions on Home and HUD hover.
 - **Real transparent desktop pet (macOS)**: a frameless, always-on-top native window with the full-body community blue-whale-maid character from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) (design by ZipZipPipe). She has front/side/back views, breathes and wiggles while idle, can be dragged anywhere across the desktop, turns sideways while dragged, jumps with a speech bubble and sparkles when patted, sleeps on double-click, and has a right-click menu. Position is remembered. The plugin icon is her portrait. No in-page badge.
+- **Resizable pet**: drag the `⤡` handle at the lower-right corner, scroll over the pet, or use right-click → 大小 / Size (70%, 100%, 135%, 170%). The window, speech bubbles and artwork scale together; size is saved with the window position.
 
 [<img src="docs/desktop-pet-preview.png" width="320" alt="Desktop pet rendered snapshot">](docs/desktop-pet-preview.png)
 - Embedded `dsh-context v0.98.0` child plugin with upstream statistics,
