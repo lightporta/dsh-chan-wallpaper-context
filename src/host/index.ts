@@ -1,6 +1,6 @@
 export { Config } from './config'
 import { telemetryProjectionDefinition } from './projection.ts'
-import { startDesktopPet } from './pet.ts'
+import { startDesktopPet, startPetControlServer } from './pet.ts'
 
 export const inject = ['sessionProjections']
 
@@ -13,4 +13,5 @@ interface HostContext {
 export async function apply(ctx: HostContext, config?: { showPet?: boolean }): Promise<void> {
   await ctx.sessionProjections.register(telemetryProjectionDefinition)
   startDesktopPet(config?.showPet !== false)
+  startPetControlServer()
 }

@@ -103,6 +103,7 @@
   NSDictionary *state = @{
     @"visible": @(self.window.isVisible), @"scale": @(self.scale),
     @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled),
+    @"running": @YES,
   };
   NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
   [data writeToFile:[self.dataDir stringByAppendingPathComponent:@"state.json"] atomically:YES];
@@ -266,7 +267,23 @@
 - (void)hidePet { [self.window orderOut:nil]; [self writeControlState]; }
 - (void)showPet { [self.window makeKeyAndOrderFront:nil]; [self.window orderFrontRegardless]; [self writeControlState]; }
 - (void)menuHide:(id)sender { [self hidePet]; }
-- (void)menuQuit:(id)sender { [NSApp terminate:nil]; }
+- (void)menuQuit:(id)sender {
+  NSMutableDictionary *state = [NSMutableDictionary dictionary];
+  NSData *existing = [NSData dataWithContentsOfFile:[self controlPath]];
+  if (existing.length) {
+    NSDictionary *dict = [NSJSONSerialization JSONObjectWithData:existing options:0 error:nil];
+    if ([dict isKindOfClass:NSDictionary.class]) [state addEntriesFromDictionary:dict];
+  }
+  state[@"visible"] = @NO;
+  state[@"running"] = @NO;
+  state[@"revision"] = @((long long)(NSDate.date.timeIntervalSince1970 * 1000.0));
+  NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
+  [data writeToFile:[self controlPath] atomically:YES];
+  NSDictionary *stopped = @{ @"visible": @NO, @"running": @NO, @"scale": @(self.scale), @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled) };
+  NSData *stoppedData = [NSJSONSerialization dataWithJSONObject:stopped options:0 error:nil];
+  [stoppedData writeToFile:[self.dataDir stringByAppendingPathComponent:@"state.json"] atomically:YES];
+  [NSApp terminate:nil];
+}
 - (void)togglePet:(id)sender { if (self.window.isVisible) [self hidePet]; else [self showPet]; }
 
 - (void)setupStatusItem {
@@ -275,15 +292,17 @@
   if (icon) { icon.size = NSMakeSize(19, 14); icon.template = YES; self.statusItem.button.image = icon; }
   else self.statusItem.button.title = @"鲸";
   NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Pet"];
-  NSMenuItem *toggle = [[NSMenuItem alloc] initWithTitle:@"显示 / 隐藏桌宠 · Show / Hide" action:@selector(togglePet:) keyEquivalent:@""];
-  toggle.target = self; [menu addItem:toggle];
+  NSMenuItem *show = [[NSMenuItem alloc] initWithTitle:@"显示大肥鱼 · Show" action:@selector(showFromStatus:) keyEquivalent:@""];
+  show.target = self; [menu addItem:show];
+  NSMenuItem *hide = [[NSMenuItem alloc] initWithTitle:@"隐藏大肥鱼 · Hide" action:@selector(hideFromStatus:) keyEquivalent:@""];
+  hide.target = self; [menu addItem:hide];
   NSMenuItem *settings = [[NSMenuItem alloc] initWithTitle:@"设置… · Settings…" action:@selector(menuSettings:) keyEquivalent:@""];
   settings.target = self; [menu addItem:settings];
   [menu addItem:[NSMenuItem separatorItem]];
-  NSMenuItem *quit = [[NSMenuItem alloc] initWithTitle:@"退出桌宠 · Quit" action:@selector(menuQuit:) keyEquivalent:@""];
-  quit.target = self; [menu addItem:quit];
   self.statusItem.menu = menu;
 }
+- (void)showFromStatus:(id)sender { [self showPet]; }
+- (void)hideFromStatus:(id)sender { [self hidePet]; }
 
 - (void)menuSettings:(id)sender { [self showSettings]; }
 - (void)closeSettings:(id)sender { [self.settingsWindow orderOut:nil]; }
@@ -440,7 +459,7 @@
     NSString *path = parts.count > 1 ? parts[1] : @"/";
     [self handleControlPath:path];
     if ([path hasPrefix:@"/state"]) {
-      NSDictionary *state = @{ @"visible": @(self.window.isVisible), @"scale": @(self.scale), @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled) };
+      NSDictionary *state = @{ @"visible": @(self.window.isVisible), @"running": @YES, @"scale": @(self.scale), @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled) };
       NSData *payload = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
       NSString *json = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
       NSString *response = [NSString stringWithFormat:@"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n%@", json];
