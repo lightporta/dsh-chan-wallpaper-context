@@ -63,6 +63,10 @@ const syntax: Record<string, keyof typeof colors> = {
 
 export function overrides(mode: Preferences['themeMode']): Record<string, Pair> {
   const result: Record<string, Pair> = {}
+  const side = (light: string, dark: string): Pair => ({
+    light: mode === 'dark' ? dark : light,
+    dark: mode === 'light' ? light : dark,
+  })
   function add(prefix: string, map: typeof aliases) {
     for (const [token, name] of Object.entries(map)) {
       const [light, dark] = colors[name]
@@ -73,6 +77,23 @@ export function overrides(mode: Preferences['themeMode']): Record<string, Pair> 
   add('--dsw-specific-', specific)
   add('--dsw-', { 'menu-surface-fill': 'card' })
   add('--shiki-', syntax)
+  // macOS draws the sidebar over native vibrancy with separate tint/wash/glass
+  // variables. They are not part of the alias palette, so pair them explicitly;
+  // in forced dark the opaque tint also masks light native vibrancy behind it.
+  Object.assign(result, {
+    '--dsw-specific-sidebar-tint': side(
+      'color-mix(in srgb, color-mix(in srgb, var(--dsw-specific-sidebar-fill) 97%, rgb(122 155 240)) 40%, transparent)',
+      'color-mix(in srgb, var(--dsw-specific-sidebar-fill) 90%, transparent)',
+    ),
+    '--dsw-specific-sidebar-wash-top': side('rgb(122 155 240 / 0.10)', 'rgb(122 155 240 / 0.08)'),
+    '--dsw-specific-sidebar-wash-top-clear': side('rgb(122 155 240 / 0)', 'rgb(122 155 240 / 0)'),
+    '--dsw-specific-sidebar-wash-bottom': side('rgb(143 137 184 / 0.09)', 'rgb(143 137 184 / 0.07)'),
+    '--dsw-specific-sidebar-wash-bottom-clear': side('rgb(143 137 184 / 0)', 'rgb(143 137 184 / 0)'),
+    '--dsw-specific-sidebar-glass-fill': side('rgb(255 255 255 / 0.55)', 'rgb(255 255 255 / 0.15)'),
+    '--dsw-specific-sidebar-glass-hover': side('rgb(255 255 255 / 0.30)', 'rgb(255 255 255 / 0.20)'),
+    '--dsw-specific-sidebar-glass-collapsed-fill': side('transparent', 'rgb(255 255 255 / 0.15)'),
+    '--dsw-specific-sidebar-glass-collapsed-hover': side('var(--dsw-alias-interactive-bg-hover)', 'rgb(255 255 255 / 0.20)'),
+  })
   return result
 }
 
