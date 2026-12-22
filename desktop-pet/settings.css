@@ -4,7 +4,8 @@
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Segoe UI", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; -webkit-app-region: no-drag; }
 #shell { height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; border: 1px solid var(--line); background: radial-gradient(120% 60% at 8% 0%, color-mix(in srgb, var(--brand-soft) 92%, transparent), transparent 60%), var(--bg); box-shadow: 0 24px 70px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .55); }
-.head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 12px 20px; -webkit-app-region: drag; }
+.head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 12px 20px; cursor: default; user-select: none; -webkit-user-select: none; }
+.head:active { cursor: grabbing; }
 .identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .avatar { width: 46px; height: 46px; flex: none; overflow: hidden; border-radius: 15px; background: linear-gradient(145deg, #e3f1ff, #bfd7ff); border: 1px solid color-mix(in srgb, var(--brand) 38%, transparent); box-shadow: 0 5px 14px color-mix(in srgb, var(--brand) 22%, transparent); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; transform: scale(1.14); }
@@ -83,4 +84,8 @@ button { font: inherit; color: inherit; -webkit-app-region: no-drag; }
 .primary { flex: none; min-width: 88px; padding: 8px 16px; border: 0; border-radius: 11px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 35%, transparent); transition: transform .12s, filter .15s; }
 .primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
 .primary:active { transform: translateY(0); }
+.quit-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.danger-btn { flex: none; padding: 8px 14px; border: 1px solid color-mix(in srgb, #d85a68 45%, var(--line)); border-radius: 10px; background: color-mix(in srgb, #ffe8eb 72%, var(--panel)); color: #b43f52; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s, transform .12s; }
+.danger-btn:hover { background: #ffdfe4; border-color: #d85a68; transform: translateY(-1px); }
+@media (prefers-color-scheme: dark) { .danger-btn { background: #3b2530; color: #ff9fae; } .danger-btn:hover { background: #4a2b38; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -39,6 +39,9 @@
 @property (nonatomic, assign) BOOL topmostEnabled;
 @property (nonatomic, strong) WKWebView *settingsWeb;
 @property (nonatomic, assign) int lockFd;
+@property (nonatomic, strong) NSTimer *settingsDragTimer;
+@property (nonatomic, assign) NSPoint settingsDragMouse;
+@property (nonatomic, assign) NSPoint settingsDragOrigin;
 @end
 
 @implementation PetController
@@ -299,6 +302,8 @@
   NSMenuItem *settings = [[NSMenuItem alloc] initWithTitle:@"设置… · Settings…" action:@selector(menuSettings:) keyEquivalent:@""];
   settings.target = self; [menu addItem:settings];
   [menu addItem:[NSMenuItem separatorItem]];
+  NSMenuItem *quit = [[NSMenuItem alloc] initWithTitle:@"退出大肥鱼 · Quit" action:@selector(menuQuit:) keyEquivalent:@""];
+  quit.target = self; [menu addItem:quit];
   self.statusItem.menu = menu;
 }
 - (void)showFromStatus:(id)sender { [self showPet]; }
@@ -340,6 +345,24 @@
   NSString *json = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
   NSString *js = [NSString stringWithFormat:@"window.__petSettingsState && window.__petSettingsState(%@)", json];
   [self.settingsWeb evaluateJavaScript:js completionHandler:nil];
+}
+- (void)settingsDragStart {
+  if (!self.settingsWindow) return;
+  self.settingsDragMouse = [NSEvent mouseLocation];
+  self.settingsDragOrigin = self.settingsWindow.frame.origin;
+  [self.settingsDragTimer invalidate];
+  self.settingsDragTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 60.0 target:self selector:@selector(onSettingsDragTick:) userInfo:nil repeats:YES];
+}
+- (void)onSettingsDragTick:(NSTimer *)timer {
+  if (!self.settingsWindow) return;
+  NSPoint mouse = [NSEvent mouseLocation];
+  CGFloat dx = mouse.x - self.settingsDragMouse.x;
+  CGFloat dy = mouse.y - self.settingsDragMouse.y;
+  [self.settingsWindow setFrameOrigin:NSMakePoint(self.settingsDragOrigin.x + dx, self.settingsDragOrigin.y + dy)];
+}
+- (void)settingsDragEnd {
+  [self.settingsDragTimer invalidate];
+  self.settingsDragTimer = nil;
 }
 - (void)showSettings {
   if (!self.settingsWindow) {
@@ -402,6 +425,13 @@
     [self resetPosition];
   } else if ([type isEqualToString:@"close"]) {
     [self.settingsWindow orderOut:nil];
+  } else if ([type isEqualToString:@"windowDragStart"]) {
+    [self settingsDragStart];
+  } else if ([type isEqualToString:@"windowDragEnd"]) {
+    [self settingsDragEnd];
+  } else if ([type isEqualToString:@"quit"]) {
+    [self menuQuit:nil];
+    return;
   }
   [self pushSettingsState];
 }
@@ -409,7 +439,7 @@
   if ([path hasPrefix:@"/show"]) [self showPet];
   else if ([path hasPrefix:@"/hide"]) [self hidePet];
   else if ([path hasPrefix:@"/toggle"]) [self togglePet:nil];
-  else if ([path hasPrefix:@"/quit"]) [NSApp terminate:nil];
+  else if ([path hasPrefix:@"/quit"]) [self menuQuit:nil];
   else if ([path hasPrefix:@"/scale?value="]) {
     [self applyScale:[[path substringFromIndex:13] doubleValue] animated:YES];
     [self savePosition];

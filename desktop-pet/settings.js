@@ -28,8 +28,18 @@ function paintExpression() {
 visible.addEventListener('click', () => { const next = visible.getAttribute('aria-checked') !== 'true'; visible.setAttribute('aria-checked', String(next)); send({ type: 'visible', value: next }) })
 topmost.addEventListener('click', () => { const next = topmost.getAttribute('aria-checked') !== 'true'; topmost.setAttribute('aria-checked', String(next)); send({ type: 'topmost', value: next }) })
 $('#reset').addEventListener('click', () => send({ type: 'reset' }))
+$('#quit').addEventListener('click', () => send({ type: 'quit' }))
 $('#close').addEventListener('click', () => send({ type: 'close' }))
 $('#done').addEventListener('click', () => send({ type: 'close' }))
+const head = $('.head')
+head.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || event.target.closest('button')) return
+  event.preventDefault()
+  head.setPointerCapture?.(event.pointerId)
+  send({ type: 'windowDragStart' })
+})
+head.addEventListener('pointerup', () => send({ type: 'windowDragEnd' }))
+head.addEventListener('pointercancel', () => send({ type: 'windowDragEnd' }))
 const tabs = [...document.querySelectorAll('.tab')]
 const panes = [...document.querySelectorAll('.pane')]
 function showTab(name) {

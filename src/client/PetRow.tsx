@@ -52,6 +52,23 @@ export function PetRow({ form, t }: SettingsProps) {
       setNativeVisible(!next)
     }
   }
+  async function quitPet() {
+    if (!ready || busy || state.revision === undefined) return
+    setFeedback('saving')
+    try {
+      try {
+        await fetch('http://127.0.0.1:47831/quit', { method: 'POST', mode: 'no-cors' })
+      } catch {
+        await fetch('http://127.0.0.1:47832/quit', { method: 'POST', mode: 'no-cors' })
+      }
+      setNativeVisible(false)
+      setReachable(false)
+      await commitChanges(form, state.revision, prefs, { showPet: false })
+      setFeedback('saved')
+    } catch {
+      setFeedback('failed')
+    }
+  }
   return <section className="dsc-pet-row" aria-labelledby={title}>
     <style>{css}</style>
     <div className="dsc-pet-copy">
@@ -59,9 +76,13 @@ export function PetRow({ form, t }: SettingsProps) {
       <small>{t('petRowHint')}</small>
       {feedback && <small role="status" aria-live="polite">{feedback === 'saving' ? t('saving') : feedback === 'saved' ? t('saved') : t('wallpaperError')}</small>}
     </div>
-    <button type="button" className="dsc-pet-switch" role="switch" aria-checked={on} aria-labelledby={title}
-      disabled={!ready || busy} onClick={() => void toggle()} title={t(on ? 'petRowHide' : 'petRowShow')}>
-      <span aria-hidden="true" />
-    </button>
+    <div className="dsc-pet-actions">
+      <button type="button" className="dsc-pet-quit" disabled={!ready || busy || reachable === false}
+        onClick={() => void quitPet()}>{t('petRowQuit')}</button>
+      <button type="button" className="dsc-pet-switch" role="switch" aria-checked={on} aria-labelledby={title}
+        disabled={!ready || busy} onClick={() => void toggle()} title={t(on ? 'petRowHide' : 'petRowShow')}>
+        <span aria-hidden="true" />
+      </button>
+    </div>
   </section>
 }
