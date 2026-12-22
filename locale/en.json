@@ -15,6 +15,7 @@
     "petRowHint": "Show a draggable, breathing and interactive blue whale maid on your desktop. Toggling takes effect immediately; hiding keeps her in the background so she can come back anytime.",
     "petRowShow": "Show the desktop pet",
     "petRowHide": "Hide the desktop pet",
+    "petRowQuit": "Quit pet",
     "wallpaperRejected": "Not saved. Check the latest settings and try again.",
     "wallpaperError": "Could not confirm the change. Check your connection and try again.",
     "preview": "Home preview",

@@ -103,6 +103,16 @@ export function startPetControlServer(): void {
       res.end('{"ok":true}')
       return
     }
+    if (path === '/quit') {
+      writeControl({ visible: false, running: false })
+      if (child) {
+        try { child.kill() } catch {}
+        child = null
+      }
+      res.writeHead(200, headers)
+      res.end('{"ok":true}')
+      return
+    }
     res.writeHead(200, headers)
     res.end(JSON.stringify(readControl()))
   })
