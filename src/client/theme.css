@@ -59,7 +59,7 @@ html[data-dsc-sky='on'] #root [class*="_rightbarCol"] { background: transparent 
 html[data-dsc-sky='on'] #root [data-dockkit-host='dock'] { background-color: color-mix(in srgb, var(--dsw-alias-bg-base) 82%, transparent) !important; backdrop-filter: blur(22px) saturate(1.12); -webkit-backdrop-filter: blur(22px) saturate(1.12); }
 .dsc-picture {
   background-size: cover;
-  background-position: right center;
+  background-position: right top;
   background-repeat: no-repeat;
 }
 .dsc-water { transition: opacity 220ms ease-out; }
@@ -88,13 +88,14 @@ html[data-dsc-sky='on'] #root [data-dockkit-host='dock'] { background-color: col
 @keyframes dsc-orbit { to { stroke-dashoffset: -335; } }
 @keyframes dsc-drift { from { opacity: .32; } to { transform: translate(13px,-28px); opacity: 1; } }
 @keyframes dsc-dissolve { from { opacity: 1; } to { opacity: 0; } }
-/* Protect the eyes when cover crops a wide or tall window. */
+/* Top-anchored slice, following gemini-chan-theme's latest xMidYMin adaptation:
+   keep the crown/face and subject stable while the frame changes size. */
 @container dsc-scene (min-aspect-ratio: 3/2) {
-  .dsc-picture[data-girl='true'] { background-position: right 14%; }
-  .dsc-picture[data-girl='false'] { background-position: right 27%; }
+  .dsc-picture[data-girl='true'] { background-position: right 14% top; }
+  .dsc-picture[data-girl='false'] { background-position: right 27% top; }
 }
 @container dsc-scene (max-aspect-ratio: 1/1) {
-  .dsc-picture { background-position: 70% center; }
+  .dsc-picture { background-position: 70% top; }
   .dsc-scrim { background: linear-gradient(0deg,var(--sea),color-mix(in srgb,var(--sea) 90%,transparent) 53%, transparent 80%); }
 }
 .dsc-home[data-still='true'] * { animation: none; transition: none; }
