@@ -8,6 +8,7 @@
 #import <arpa/inet.h>
 #import <unistd.h>
 #import <fcntl.h>
+#import <sys/file.h>
 
 @interface PetController : NSObject <NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate>
 @property (nonatomic, strong) NSWindow *window;
@@ -37,6 +38,7 @@
 @property (nonatomic, copy) NSString *expressionName;
 @property (nonatomic, assign) BOOL topmostEnabled;
 @property (nonatomic, strong) WKWebView *settingsWeb;
+@property (nonatomic, assign) int lockFd;
 @end
 
 @implementation PetController
@@ -59,6 +61,13 @@
     NSArray *support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES);
     self.dataDir = [support.firstObject stringByAppendingPathComponent:@"dsh-chan-wallpaper-context-pet"];
   }
+  [[NSFileManager defaultManager] createDirectoryAtPath:self.dataDir withIntermediateDirectories:YES attributes:nil error:nil];
+  int lockFd = open([[self.dataDir stringByAppendingPathComponent:@"pet.lock"] fileSystemRepresentation], O_CREAT | O_RDWR, 0600);
+  if (lockFd < 0 || flock(lockFd, LOCK_EX | LOCK_NB) != 0) {
+    if (lockFd >= 0) close(lockFd);
+    _exit(42);
+  }
+  self.lockFd = lockFd;
   [self createWindow];
   [self setupStatusItem];
   [self startParentMonitor];
@@ -430,8 +439,16 @@
     NSArray<NSString *> *parts = [request componentsSeparatedByString:@" "];
     NSString *path = parts.count > 1 ? parts[1] : @"/";
     [self handleControlPath:path];
-    const char *body = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n{\"ok\":true}";
-    send(client, body, strlen(body), 0);
+    if ([path hasPrefix:@"/state"]) {
+      NSDictionary *state = @{ @"visible": @(self.window.isVisible), @"scale": @(self.scale), @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled) };
+      NSData *payload = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
+      NSString *json = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
+      NSString *response = [NSString stringWithFormat:@"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n%@", json];
+      send(client, response.UTF8String, response.length, 0);
+    } else {
+      const char *body = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n{\"ok\":true}";
+      send(client, body, strlen(body), 0);
+    }
     close(client);
     FD_ZERO(&ready);
     FD_SET(self.controlFd, &ready);

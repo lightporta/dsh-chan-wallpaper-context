@@ -87,7 +87,6 @@ export function Frame({ hero, useTheme, useMediaQuery, t, children, config }: Fr
   const mode = useField(config.themeMode, defaults.themeMode)
   const live = React.useSyncExternalStore(subscribeLive, getLiveSnapshot)
   const showCaptions = useField(config.showCaptions, defaults.showCaptions)
-  const showPet = useField(config.showPet, defaults.showPet)
   const [skyHost, setSkyHost] = React.useState<HTMLElement | null>(null)
   React.useEffect(() => {
     if (!hero) return
@@ -103,9 +102,6 @@ export function Frame({ hero, useTheme, useMediaQuery, t, children, config }: Fr
       sky.remove()
     }
   }, [hero])
-  React.useEffect(() => {
-    void fetch(`http://127.0.0.1:47831/${showPet ? 'show' : 'hide'}`, { method: 'POST', mode: 'no-cors' }).catch(() => {})
-  }, [showPet])
   // The scroll body remains a direct flex child in both phases. Never key the
   // subtree containing the user's draft, selection, transcript or scroll state.
   return <>
