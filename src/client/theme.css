@@ -44,10 +44,11 @@
 }
 .dsc-picture {
   background-size: cover;
-  background-position: right top;
+  background-position: 73% 22%;
   background-repeat: no-repeat;
   background-color: var(--dsw-alias-bg-base);
 }
+.dsc-picture[data-girl='true'] { background-position: 86% 8%; }
 .dsc-water { transition: opacity 220ms ease-out; }
 .dsc-picture[data-out='true'] { animation: dsc-dissolve 450ms ease-in-out both; }
 .dsc-scrim {
@@ -78,11 +79,7 @@
    top-anchored slice; panes at or below 4:3 use meet so the full width and
    the left badge/character are never horizontally clipped. */
 @container dsc-scene (max-aspect-ratio: 4/3) {
-  .dsc-picture { background-size: contain; background-position: center top; }
-}
-@container dsc-scene (min-aspect-ratio: 3/2) {
-  .dsc-picture[data-girl='true'] { background-position: right 14% top; }
-  .dsc-picture[data-girl='false'] { background-position: right 27% top; }
+  .dsc-picture, .dsc-picture[data-girl='true'], .dsc-picture[data-girl='false'] { background-size: contain; background-position: center top; }
 }
 @container dsc-scene (max-aspect-ratio: 1/1) {
   .dsc-scrim { background: linear-gradient(0deg,var(--sea),color-mix(in srgb,var(--sea) 90%,transparent) 53%, transparent 80%); }
