@@ -36,6 +36,7 @@
 @property (nonatomic, strong) dispatch_source_t controlSource;
 @property (nonatomic, strong) NSTimer *controlTimer;
 @property (nonatomic, copy) NSString *expressionName;
+@property (nonatomic, copy) NSString *languageName;
 @property (nonatomic, assign) BOOL topmostEnabled;
 @property (nonatomic, strong) WKWebView *settingsWeb;
 @property (nonatomic, assign) int lockFd;
@@ -76,6 +77,7 @@
   [self startParentMonitor];
   [self startControlServer];
   self.expressionName = @"auto";
+  self.languageName = @"zh";
   self.topmostEnabled = YES;
   __weak typeof(self) weakSelf = self;
   self.controlTimer = [NSTimer scheduledTimerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *timer) {
@@ -97,6 +99,7 @@
   state[@"scale"] = @(self.scale);
   state[@"topmost"] = @(self.topmostEnabled);
   state[@"expression"] = self.expressionName ?: @"auto";
+  state[@"language"] = self.languageName ?: @"zh";
   state[@"revision"] = @((long long)(NSDate.date.timeIntervalSince1970 * 1000.0));
   [[NSFileManager defaultManager] createDirectoryAtPath:self.dataDir withIntermediateDirectories:YES attributes:nil error:nil];
   NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
@@ -105,7 +108,7 @@
 - (void)writeNativeState {
   NSDictionary *state = @{
     @"visible": @(self.window.isVisible), @"scale": @(self.scale),
-    @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled),
+    @"expression": self.expressionName ?: @"auto", @"language": self.languageName ?: @"zh", @"topmost": @(self.topmostEnabled),
     @"running": @YES,
   };
   NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
@@ -115,6 +118,11 @@
   self.expressionName = name ?: @"auto";
   NSString *escaped = [self.expressionName stringByReplacingOccurrencesOfString:@"'" withString:@""];
   NSString *js = [NSString stringWithFormat:@"window.__chanPetExpression && window.__chanPetExpression('%@')", escaped];
+  [self.web evaluateJavaScript:js completionHandler:nil];
+}
+- (void)applyLanguageCommand:(NSString *)lang {
+  NSString *safe = [lang isEqualToString:@"en"] ? @"en" : @"zh";
+  NSString *js = [NSString stringWithFormat:@"window.__chanPetLanguage && window.__chanPetLanguage('%@')", safe];
   [self.web evaluateJavaScript:js completionHandler:nil];
 }
 - (void)pollControlFile {
@@ -136,6 +144,11 @@
   self.window.level = self.topmostEnabled ? NSStatusWindowLevel : NSNormalWindowLevel;
   NSString *expression = [dict[@"expression"] isKindOfClass:NSString.class] ? dict[@"expression"] : nil;
   if (expression.length && ![expression isEqualToString:self.expressionName]) [self applyExpressionCommand:expression];
+  NSString *language = [dict[@"language"] isKindOfClass:NSString.class] ? dict[@"language"] : nil;
+  if (language.length && ![language isEqualToString:self.languageName]) {
+    self.languageName = [language isEqualToString:@"en"] ? @"en" : @"zh";
+    [self applyLanguageCommand:self.languageName];
+  }
   [self writeNativeState];
 }
 
@@ -282,7 +295,7 @@
   state[@"revision"] = @((long long)(NSDate.date.timeIntervalSince1970 * 1000.0));
   NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
   [data writeToFile:[self controlPath] atomically:YES];
-  NSDictionary *stopped = @{ @"visible": @NO, @"running": @NO, @"scale": @(self.scale), @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled) };
+  NSDictionary *stopped = @{ @"visible": @NO, @"running": @NO, @"scale": @(self.scale), @"expression": self.expressionName ?: @"auto", @"language": self.languageName ?: @"zh", @"topmost": @(self.topmostEnabled) };
   NSData *stoppedData = [NSJSONSerialization dataWithJSONObject:stopped options:0 error:nil];
   [stoppedData writeToFile:[self.dataDir stringByAppendingPathComponent:@"state.json"] atomically:YES];
   [NSApp terminate:nil];
@@ -339,7 +352,7 @@
   if (!self.settingsWeb || !self.window) return;
   NSDictionary *state = @{
     @"visible": @(self.window.isVisible), @"scale": @(self.scale * 100.0),
-    @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled),
+    @"expression": self.expressionName ?: @"auto", @"language": self.languageName ?: @"zh", @"topmost": @(self.topmostEnabled),
   };
   NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
   NSString *json = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
@@ -414,6 +427,10 @@
   } else if ([type isEqualToString:@"expression"]) {
     [self applyExpressionCommand:body[@"value"]];
     [self writeControlState];
+  } else if ([type isEqualToString:@"language"]) {
+    self.languageName = [body[@"value"] isEqualToString:@"en"] ? @"en" : @"zh";
+    [self applyLanguageCommand:self.languageName];
+    [self writeControlState];
   } else if ([type isEqualToString:@"visible"]) {
     if ([body[@"value"] boolValue]) [self showPet]; else [self hidePet];
   } else if ([type isEqualToString:@"topmost"]) {
@@ -440,6 +457,11 @@
   else if ([path hasPrefix:@"/hide"]) [self hidePet];
   else if ([path hasPrefix:@"/toggle"]) [self togglePet:nil];
   else if ([path hasPrefix:@"/quit"]) [self menuQuit:nil];
+  else if ([path hasPrefix:@"/language?value="]) {
+    self.languageName = [[path substringFromIndex:16] isEqualToString:@"en"] ? @"en" : @"zh";
+    [self applyLanguageCommand:self.languageName];
+    [self writeControlState];
+  }
   else if ([path hasPrefix:@"/scale?value="]) {
     [self applyScale:[[path substringFromIndex:13] doubleValue] animated:YES];
     [self savePosition];
@@ -489,7 +511,7 @@
     NSString *path = parts.count > 1 ? parts[1] : @"/";
     [self handleControlPath:path];
     if ([path hasPrefix:@"/state"]) {
-      NSDictionary *state = @{ @"visible": @(self.window.isVisible), @"running": @YES, @"scale": @(self.scale), @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled) };
+      NSDictionary *state = @{ @"visible": @(self.window.isVisible), @"running": @YES, @"scale": @(self.scale), @"expression": self.expressionName ?: @"auto", @"language": self.languageName ?: @"zh", @"topmost": @(self.topmostEnabled) };
       NSData *payload = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
       NSString *json = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
       NSString *response = [NSString stringWithFormat:@"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n%@", json];

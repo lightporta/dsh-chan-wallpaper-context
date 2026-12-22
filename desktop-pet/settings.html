@@ -39,6 +39,16 @@
 
         <div class="card">
           <div class="row-head">
+            <div><div class="label">对话语言 <small>Bubble language</small></div><div class="hint">只切换大肥鱼冒泡说的话，不影响界面语言；默认中文。</div></div>
+          </div>
+          <div id="language" class="segmented" role="group" aria-label="对话语言">
+            <button data-lang="zh" aria-pressed="true"><span>中文</span><small>简体中文</small></button>
+            <button data-lang="en" aria-pressed="false"><span>English</span><small>English bubbles</small></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-head">
             <div><div class="label">大小 <small>Size</small></div><div class="hint">55% – 170%，也可以拖动桌宠右下角的 ⤡ 手柄。</div></div>
             <div class="size-tools"><span id="sizeValue" class="value">100%</span><button id="sizeReset" class="soft-btn">默认</button></div>
           </div>

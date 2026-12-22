@@ -16,6 +16,7 @@
     "petRowShow": "Show the desktop pet",
     "petRowHide": "Hide the desktop pet",
     "petRowQuit": "Quit pet",
+    "petRowLanguage": "Bubble language",
     "wallpaperRejected": "Not saved. Check the latest settings and try again.",
     "wallpaperError": "Could not confirm the change. Check your connection and try again.",
     "preview": "Home preview",
