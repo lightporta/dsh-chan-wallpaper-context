@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { createPortal } from 'react-dom'
 import { defaults, type Scheme } from '../types'
 import { resolveAvatar } from '../shared/telemetry'
 import { appearance, nextLayers, wallpaper, wallpaperTone, type Picture, type Refs, type Synced } from './theme'
@@ -87,27 +86,12 @@ export function Frame({ hero, useTheme, useMediaQuery, t, children, config }: Fr
   const mode = useField(config.themeMode, defaults.themeMode)
   const live = React.useSyncExternalStore(subscribeLive, getLiveSnapshot)
   const showCaptions = useField(config.showCaptions, defaults.showCaptions)
-  const [skyHost, setSkyHost] = React.useState<HTMLElement | null>(null)
-  React.useEffect(() => {
-    if (!hero) return
-    const sky = document.createElement('div')
-    sky.id = 'dsc-sky-host'
-    sky.setAttribute('aria-hidden', 'true')
-    document.body.appendChild(sky)
-    document.documentElement.dataset.dscSky = 'on'
-    setSkyHost(sky)
-    return () => {
-      delete document.documentElement.dataset.dscSky
-      setSkyHost(null)
-      sky.remove()
-    }
-  }, [hero])
   // The scroll body remains a direct flex child in both phases. Never key the
   // subtree containing the user's draft, selection, transcript or scroll state.
   return <>
     <style>{css}</style>
-    {hero && skyHost ? createPortal(<Home config={config} scheme={appearance(mode, host)} useMediaQuery={useMediaQuery} />, skyHost)
-      : !hero ? <div className="dsc-scene dsc-chat" aria-hidden="true"><Sonar hero={false} /></div> : null}
+    {hero ? <Home config={config} scheme={appearance(mode, host)} useMediaQuery={useMediaQuery} />
+      : <div className="dsc-scene dsc-chat" aria-hidden="true"><Sonar hero={false} /></div>}
     {hero && showCaptions && <div className="dsc-caption" data-pressure={live.pressure} role="status" aria-live="polite">
       {statusCaption(live, t)}
     </div>}
