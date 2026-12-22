@@ -1,5 +1,9 @@
 # DeepSeek-chan · 美术署名 / Artwork credits
 
+## License scope
+
+Original source code and documentation of `dsh-chan-wallpaper-context` are licensed under **PolyForm Noncommercial 1.0.0** (see `LICENSE`). Use, modification, and redistribution are allowed only for noncommercial purposes; commercial use is prohibited. The embedded `packages/dsh-context` child remains under **Apache-2.0**. Character artwork, sprites, and their adaptations remain under **CC BY-NC-SA 4.0**. Third-party projects referenced for inspiration keep their own licenses; no third-party code is relicensed by this notice.
+
 鲸鱼娘原型「溟月」：上善无形（上善） · [作者主页](https://space.bilibili.com/4456176) · [原角色说明](https://www.bilibili.com/opus/1231977657712771073)。
 
 DeepSeek 女仆版角色设计：ZipZipPipe · [《AI娘化》及作者授权说明](https://www.pixiv.net/artworks/148186519) · [《大AI和小AI们》](https://www.bilibili.com/video/BV1tE9XBbErS/) · [作者声明](https://www.bilibili.com/opus/1247156596114456581)。

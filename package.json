@@ -2,11 +2,13 @@
   "name": "dsh-chan-wallpaper-context",
   "version": "0.10.0",
   "description": "DeepSeek-chan: themes, wallpapers, a real transparent desktop whale-maid pet, live context HUD and an embedded restyled context inspector.",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "icon": "./icon.png",
   "private": true,
   "type": "module",
-  "engines": { "dsh": "^0.3.0-rc.4" },
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
   "exports": {
     ".": "./dist/host.js",
     "./client": "./dist/client.js",
@@ -16,14 +18,27 @@
     "./assets/*": "./lib/assets/*"
   },
   "files": [
-    "dist", "lib/assets", "cordis.patch.yml", "locale/*.json", "icon.png", "NOTICE.md",
-    "desktop-pet", "assets/deepseek-chan-sheet.png", "scripts/prepare-pet-art.py",
-    "packages/dsh-context/lib", "packages/dsh-context/package.json", "packages/dsh-context/LICENSE",
-    "packages/dsh-context/NOTICE-dsh-deepseek-chan.md", "packages/dsh-context/cordis.patch.yml",
-    "packages/dsh-context/icon.svg", "packages/dsh-context/locale/*.json"
+    "dist",
+    "lib/assets",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.png",
+    "NOTICE.md",
+    "desktop-pet",
+    "assets/deepseek-chan-sheet.png",
+    "scripts/prepare-pet-art.py",
+    "packages/dsh-context/lib",
+    "packages/dsh-context/package.json",
+    "packages/dsh-context/LICENSE",
+    "packages/dsh-context/NOTICE-dsh-deepseek-chan.md",
+    "packages/dsh-context/cordis.patch.yml",
+    "packages/dsh-context/icon.svg",
+    "packages/dsh-context/locale/*.json"
   ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "inject": [
