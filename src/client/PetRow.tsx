@@ -9,6 +9,7 @@ export function PetRow({ form, t }: SettingsProps) {
   const [feedback, setFeedback] = React.useState<'saving' | 'saved' | 'failed' | null>(null)
   const [nativeVisible, setNativeVisible] = React.useState<boolean | null>(null)
   const [reachable, setReachable] = React.useState<boolean | null>(null)
+  const [nativeLanguage, setNativeLanguage] = React.useState<'zh' | 'en'>('zh')
   const title = React.useId()
   const prefs = { ...defaults, ...state.value }
   const on = reachable === null ? prefs.showPet !== false : reachable ? (nativeVisible ?? prefs.showPet !== false) : false
@@ -19,10 +20,11 @@ export function PetRow({ form, t }: SettingsProps) {
     const poll = async () => {
       try {
         const response = await fetch('http://127.0.0.1:47831/state', { cache: 'no-store' })
-        const state = await response.json() as { visible?: unknown }
+        const state = await response.json() as { visible?: unknown; language?: unknown }
         if (active) {
           setReachable(true)
           if (typeof state.visible === 'boolean') setNativeVisible(state.visible)
+          if (state.language === 'zh' || state.language === 'en') setNativeLanguage(state.language)
         }
       } catch {
         if (active) setReachable(false)
@@ -69,11 +71,27 @@ export function PetRow({ form, t }: SettingsProps) {
       setFeedback('failed')
     }
   }
+  async function changeLanguage(next: 'zh' | 'en') {
+    setNativeLanguage(next)
+    try {
+      try {
+        await fetch(`http://127.0.0.1:47831/language?value=${next}`, { method: 'POST', mode: 'no-cors' })
+      } catch {
+        await fetch(`http://127.0.0.1:47832/language?value=${next}`, { method: 'POST', mode: 'no-cors' })
+      }
+    } catch {
+      setFeedback('failed')
+    }
+  }
   return <section className="dsc-pet-row" aria-labelledby={title}>
     <style>{css}</style>
     <div className="dsc-pet-copy">
       <span id={title} className="dsc-pet-title">{t('petRowTitle')}</span>
       <small>{t('petRowHint')}</small>
+      <div className="dsc-pet-language" role="group" aria-label={t('petRowLanguage')}>
+        <button type="button" aria-pressed={nativeLanguage === 'zh'} disabled={!ready || busy || reachable === false} onClick={() => void changeLanguage('zh')}>中文</button>
+        <button type="button" aria-pressed={nativeLanguage === 'en'} disabled={!ready || busy || reachable === false} onClick={() => void changeLanguage('en')}>English</button>
+      </div>
       {feedback && <small role="status" aria-live="polite">{feedback === 'saving' ? t('saving') : feedback === 'saved' ? t('saved') : t('wallpaperError')}</small>}
     </div>
     <div className="dsc-pet-actions">

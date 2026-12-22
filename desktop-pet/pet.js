@@ -1,6 +1,4 @@
-const zh = navigator.language.toLowerCase().startsWith('zh')
-const lines = zh
-  ? {
+const LINES = { zh: {
       hello: ['今天也要一起加油。', '……就一口白饭，可以的。', '哼，我才不是大肥鱼。'],
       pat: ['摸到了，再摸一下也可以。', '唔……算你识相。', '好想再吃一碗白米饭。', '……才不是大肥鱼！'],
       drag: ['诶，要带我去哪里？', '抓稳了，尾巴会晃。'],
@@ -8,8 +6,7 @@ const lines = zh
       wake: ['嗯？我没睡，我在想事情。', '……刚才只是闭目养神。'],
       work: ['工作模式，认真脸。', '这些 token 交给我看着。'],
       turn: ['转个圈给你看看。', '耳朵、女仆裙、鲸尾，都在。'],
-    }
-  : {
+    }, en: {
       hello: ['Let us get through today together.', '...Just one bowl of rice, okay?', 'Hmph, I am NOT a fat fish.'],
       pat: ['Head pat received. One more is fine too.', 'Hmph... I suppose you have good taste.', 'I could really use some white rice.', '...I am not a fat fish!'],
       drag: ['Hey, where are you taking me?', 'Careful, my tail wobbles.'],
@@ -17,14 +14,22 @@ const lines = zh
       wake: ['Hm? I was not asleep. I was thinking.', '...I was only resting my eyes.'],
       work: ['Work mode, serious face.', 'I will keep an eye on those tokens.'],
       turn: ['Watch me spin.', 'Ears, maid dress, whale tail: all here.'],
-    }
+    } }
+let language = 'zh'
+let lines = LINES.zh
 
 const pet = document.getElementById('pet')
 const bubble = document.getElementById('bubble')
 const resizeHandle = document.getElementById('resize-handle')
 const gear = document.getElementById('gear')
-const moodLines = zh
-  ? {
+function setLanguage(lang) {
+  language = lang === 'en' ? 'en' : 'zh'
+  lines = LINES[language]
+  moodLines = MOOD_LINES[language]
+  pet.dataset.language = language
+}
+window.__chanPetLanguage = setLanguage
+const MOOD_LINES = { zh: {
       calm: ['我会安静陪着你。', '今天也要一起加油。', '……就一口白饭，可以的。'],
       happy: ['嘿嘿，今天心情很好！', '摸头摸头，再摸一下。', '工作顺利，奖励一碗白饭！'],
       shy: ['唔……别一直盯着我看。', '夸、夸我也没用啦……', '脸有点热，是天气的原因。'],
@@ -36,8 +41,7 @@ const moodLines = zh
       sad: ['呜……被说胖了。', '哼，不理你了。', '今天的风有点凉。'],
       working: ['工作模式，认真脸。', '这些 token 交给我看着。'],
       pat: ['摸到了，再摸一下也可以。', '唔……算你识相。'],
-    }
-  : {
+    }, en: {
       calm: ['I will quietly keep you company.', 'Let us get through today together.', '...Just one bowl of rice, okay?'],
       happy: ['Hehe, I am in a good mood today!', 'Pat me again, that feels nice.', 'Good work! I deserve rice.'],
       shy: ['Um... stop staring at me.', 'Flattery will not work on me...', 'My cheeks are warm, that is all.'],
@@ -49,7 +53,8 @@ const moodLines = zh
       sad: ['Sniff... you called me fat.', 'Hmph, I am not talking to you.', 'The wind is a little cold today.'],
       working: ['Work mode, serious face.', 'I will keep an eye on those tokens.'],
       pat: ['Head pat received. One more is fine too.', 'Hmph... I suppose you have good taste.'],
-    }
+    } }
+let moodLines = MOOD_LINES.zh
 let manualMood = 'auto'
 let bubbleTimer = 0
 let patTimer = 0

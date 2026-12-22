@@ -32,7 +32,7 @@ function readControl(): Record<string, unknown> {
 }
 
 function writeControl(patch: Record<string, unknown>): Record<string, unknown> {
-  const next = { visible: true, scale: 1, expression: 'auto', topmost: true, ...readControl(), ...patch, revision: Date.now() }
+  const next = { visible: true, scale: 1, expression: 'auto', language: 'zh', topmost: true, ...readControl(), ...patch, revision: Date.now() }
   writeFileSync(join(petDataDir(), 'control.json'), JSON.stringify(next))
   return next
 }
@@ -46,7 +46,7 @@ export function startDesktopPet(initiallyVisible = true): void {
   if (!existsSync(executable)) return
   const dataDir = petDataDir()
   if (!existsSync(join(dataDir, 'control.json'))) {
-    writeControl({ visible: initiallyVisible, scale: 1, expression: 'auto', topmost: true })
+    writeControl({ visible: initiallyVisible, scale: 1, expression: 'auto', language: 'zh', topmost: true })
   }
   const launch = (): void => {
     if (child) return
@@ -109,6 +109,13 @@ export function startPetControlServer(): void {
         try { child.kill() } catch {}
         child = null
       }
+      res.writeHead(200, headers)
+      res.end('{"ok":true}')
+      return
+    }
+    if (path === '/language') {
+      const value = new URL(req.url ?? '/', 'http://127.0.0.1').searchParams.get('value') === 'en' ? 'en' : 'zh'
+      writeControl({ language: value })
       res.writeHead(200, headers)
       res.end('{"ok":true}')
       return

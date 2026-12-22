@@ -5,6 +5,8 @@ const sizeValue = $('#sizeValue')
 const expressions = [...document.querySelectorAll('.expr')]
 const visible = $('#visible')
 const topmost = $('#topmost')
+const languageButtons = [...document.querySelectorAll('#language button')]
+let currentLanguage = 'zh'
 let dragging = false
 let currentExpression = 'auto'
 
@@ -27,6 +29,16 @@ function paintExpression() {
 }
 visible.addEventListener('click', () => { const next = visible.getAttribute('aria-checked') !== 'true'; visible.setAttribute('aria-checked', String(next)); send({ type: 'visible', value: next }) })
 topmost.addEventListener('click', () => { const next = topmost.getAttribute('aria-checked') !== 'true'; topmost.setAttribute('aria-checked', String(next)); send({ type: 'topmost', value: next }) })
+for (const button of languageButtons) {
+  button.addEventListener('click', () => {
+    currentLanguage = button.dataset.lang === 'en' ? 'en' : 'zh'
+    paintLanguage()
+    send({ type: 'language', value: currentLanguage })
+  })
+}
+function paintLanguage() {
+  for (const button of languageButtons) button.setAttribute('aria-pressed', String(button.dataset.lang === currentLanguage))
+}
 $('#reset').addEventListener('click', () => send({ type: 'reset' }))
 $('#quit').addEventListener('click', () => send({ type: 'quit' }))
 $('#close').addEventListener('click', () => send({ type: 'close' }))
@@ -55,9 +67,11 @@ window.__petSettingsState = state => {
   if (!state) return
   if (!dragging && typeof state.scale === 'number') { size.value = Math.round(state.scale); paintSlider() }
   if (typeof state.expression === 'string' && expressions.some(b => b.dataset.expression === state.expression)) { currentExpression = state.expression; paintExpression() }
+  if (typeof state.language === 'string') { currentLanguage = state.language === 'en' ? 'en' : 'zh'; paintLanguage() }
   visible.setAttribute('aria-checked', String(Boolean(state.visible)))
   topmost.setAttribute('aria-checked', String(Boolean(state.topmost)))
 }
 paintSlider()
 paintExpression()
+paintLanguage()
 send({ type: 'hello' })
