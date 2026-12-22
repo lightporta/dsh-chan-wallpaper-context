@@ -138,7 +138,7 @@ export function Settings({ form, t, useTheme }: SettingsProps) {
           </label>
         </div>
       </div>
-      {(['reduceMotion', 'showHud', 'showCaptions', 'showPet'] as const).map(field => (
+      {(['reduceMotion', 'showHud', 'showCaptions'] as const).map(field => (
         <label className="dsc-toggle" key={field}>
           <span><span id={`${id}-${field}`}>{t(field)}</span><small id={`${id}-${field}-hint`}>{t(`${field}Hint`)}</small></span>
           <input type="checkbox" role="switch" checked={value[field]} aria-checked={value[field]} disabled={locked}
