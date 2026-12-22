@@ -20,8 +20,6 @@ let lines = LINES.zh
 
 const pet = document.getElementById('pet')
 const bubble = document.getElementById('bubble')
-const resizeHandle = document.getElementById('resize-handle')
-const gear = document.getElementById('gear')
 function setLanguage(lang) {
   language = lang === 'en' ? 'en' : 'zh'
   lines = LINES[language]
@@ -189,23 +187,6 @@ document.addEventListener('dblclick', event => {
   else sleep()
 })
 
-resizeHandle.addEventListener('pointerdown', event => {
-  if (event.button !== 0) return
-  event.preventDefault()
-  event.stopPropagation()
-  resizeHandle.setPointerCapture?.(event.pointerId)
-  window.chanPet?.resizeStart()
-})
-resizeHandle.addEventListener('pointerup', event => {
-  event.preventDefault()
-  event.stopPropagation()
-  window.chanPet?.resizeEnd()
-})
-resizeHandle.addEventListener('pointercancel', () => window.chanPet?.resizeEnd())
-resizeHandle.addEventListener('keydown', event => {
-  if (event.key === 'ArrowUp' || event.key === '+' || event.key === '=') { event.preventDefault(); window.chanPet?.resize('in') }
-  if (event.key === 'ArrowDown' || event.key === '-') { event.preventDefault(); window.chanPet?.resize('out') }
-})
 let wheelAt = 0
 window.addEventListener('wheel', event => {
   event.preventDefault()
@@ -235,13 +216,3 @@ setInterval(() => {
   express(mood, true, mood === 'sleepy' ? 6500 : 3600)
   if (mood === 'sleepy') setTimeout(() => { if (state === 'sleeping' && manualMood === 'auto') express('calm', false) }, 6600)
 }, 12000)
-
-gear.addEventListener('pointerdown', event => {
-  if (event.button !== 0) return
-  event.preventDefault()
-  event.stopPropagation()
-  window.chanPet?.settings()
-})
-gear.addEventListener('keydown', event => {
-  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.chanPet?.settings() }
-})

@@ -2,12 +2,6 @@
 html, body { width: 360px; height: 430px; margin: 0; overflow: hidden; background: transparent; }
 body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; user-select: none; -webkit-user-select: none; transform-origin: top left; }
 #stage { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: flex-end; }
-#resize-handle { position: absolute; right: 10px; bottom: 12px; z-index: 22; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid rgba(86, 115, 170, .3); border-radius: 9px; background: rgba(255, 254, 250, .72); color: #304a85; font-size: 19px; line-height: 1; cursor: nwse-resize; opacity: .28; touch-action: none; transition: opacity .15s ease, background .15s ease, transform .15s ease; }
-#stage:hover #resize-handle, #resize-handle:focus-visible { opacity: .95; }
-#resize-handle:hover { background: rgba(255, 254, 250, .98); transform: scale(1.06); }
-#gear { position: absolute; right: 44px; bottom: 12px; z-index: 22; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid rgba(86, 115, 170, .3); border-radius: 9px; background: rgba(255, 254, 250, .72); color: #304a85; font-size: 18px; line-height: 1; cursor: pointer; opacity: .18; touch-action: none; transition: opacity .15s ease, background .15s ease, transform .15s ease; }
-#stage:hover #gear, #gear:focus-visible { opacity: .92; }
-#gear:hover { background: rgba(255, 254, 250, .98); transform: rotate(25deg); }
 #fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 #fx i { position: absolute; font-style: normal; opacity: 0; transform: scale(.5); transition: opacity .2s ease; }
 .fx-heart { color: #ff7f9f; text-shadow: 0 0 8px rgba(255, 190, 205, .9); font-size: 24px; left: 40px; top: 68px; }
