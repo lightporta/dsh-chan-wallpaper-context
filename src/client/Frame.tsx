@@ -104,7 +104,7 @@ export function Frame({ hero, useTheme, useMediaQuery, t, children, config }: Fr
     }
   }, [hero])
   React.useEffect(() => {
-    void fetch(`http://127.0.0.1:47832/${showPet ? 'show' : 'hide'}`, { method: 'POST', mode: 'no-cors' }).catch(() => {})
+    void fetch(`http://127.0.0.1:47831/${showPet ? 'show' : 'hide'}`, { method: 'POST', mode: 'no-cors' }).catch(() => {})
   }, [showPet])
   // The scroll body remains a direct flex child in both phases. Never key the
   // subtree containing the user's draft, selection, transcript or scroll state.

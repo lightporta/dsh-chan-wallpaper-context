@@ -62,6 +62,7 @@
   [self createWindow];
   [self setupStatusItem];
   [self startParentMonitor];
+  [self startControlServer];
   self.expressionName = @"auto";
   self.topmostEnabled = YES;
   __weak typeof(self) weakSelf = self;
@@ -261,8 +262,8 @@
 
 - (void)setupStatusItem {
   self.statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
-  NSImage *icon = [NSImage imageWithSystemSymbolName:@"fish.fill" accessibilityDescription:@"DeepSeek-chan Pet"];
-  if (icon) { icon.template = YES; self.statusItem.button.image = icon; }
+  NSImage *icon = [[NSImage alloc] initWithContentsOfFile:[self.appDir stringByAppendingPathComponent:@"assets/deepseek-logo.png"]];
+  if (icon) { icon.size = NSMakeSize(19, 14); icon.template = YES; self.statusItem.button.image = icon; }
   else self.statusItem.button.title = @"鲸";
   NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Pet"];
   NSMenuItem *toggle = [[NSMenuItem alloc] initWithTitle:@"显示 / 隐藏桌宠 · Show / Hide" action:@selector(togglePet:) keyEquivalent:@""];
@@ -443,7 +444,7 @@
   NSMenu *menu = [[NSMenu alloc] initWithTitle:@""];
   NSArray *items = @[
     @[@"设置… / Settings…", NSStringFromSelector(@selector(menuSettings:))],
-    @[@"摸摸小鲸娘 / Pat", NSStringFromSelector(@selector(menuPat:))],
+    @[@"摸摸大肥鱼 / Pat", NSStringFromSelector(@selector(menuPat:))],
     @[@"换一面 / Turn around", NSStringFromSelector(@selector(menuTurn:))],
     @[@"工作模式 / Work mode", NSStringFromSelector(@selector(menuWork:))],
     @[@"休息一下 / Sleep", NSStringFromSelector(@selector(menuSleep:))],
