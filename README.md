@@ -82,6 +82,16 @@ npm run update:ds-context -- --tag v0.98.0
 On a patch conflict the updater preserves the candidate workspace and leaves
 the installed child untouched. See [docs/DS-CONTEXT.md](docs/DS-CONTEXT.md).
 
+## License
+
+Original code and documentation in this repository are licensed under
+[PolyForm Noncommercial 1.0.0](LICENSE). You may use, modify, and share them
+for **noncommercial purposes only**; commercial use is not permitted.
+
+- Embedded `packages/dsh-context` remains under Apache-2.0.
+- Character artwork and sprites remain under CC BY-NC-SA 4.0.
+- Third-party material listed in [NOTICE.md](NOTICE.md) keeps its original license and attribution.
+
 ## Attribution
 
 - Character design: original whale-girl concept by 上善无形 (Shangshan);

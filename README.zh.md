@@ -65,6 +65,14 @@ npm run update:ds-context -- --tag v0.98.0
 
 补丁冲突时脚本会保留候选工作区并停止，不覆盖当前已安装版本。详见 [docs/DS-CONTEXT.md](docs/DS-CONTEXT.md)。
 
+## 许可
+
+本仓库的原创代码与文档采用 [PolyForm Noncommercial 1.0.0](LICENSE)：允许修改、分发与非营利用途，**不得用于商业用途**，包括直接售卖、商业产品集成或收费服务。
+
+- 内嵌的 `packages/dsh-context` 继续遵循 Apache-2.0。
+- 角色美术、立绘与素材继续遵循 CC BY-NC-SA 4.0。
+- [NOTICE.md](NOTICE.md) 中列出的第三方内容保留其原许可与署名。
+
 ## 署名
 
 - 角色：原鲸鱼娘原型上善无形（Shangshan），DeepSeek 女仆版设计 ZipZipPipe，[原作](https://www.pixiv.net/artworks/148186519)，CC BY-NC-SA 4.0。本插件 SVG 头像为重新绘制的改编作品，非作者原始文件。要求署名、非商业使用、相同方式共享。
