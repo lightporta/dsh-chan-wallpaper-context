@@ -8,9 +8,10 @@ export function PetRow({ form, t }: SettingsProps) {
   const state = usePreferences(form)
   const [feedback, setFeedback] = React.useState<'saving' | 'saved' | 'failed' | null>(null)
   const [nativeVisible, setNativeVisible] = React.useState<boolean | null>(null)
+  const [reachable, setReachable] = React.useState<boolean | null>(null)
   const title = React.useId()
   const prefs = { ...defaults, ...state.value }
-  const on = nativeVisible ?? prefs.showPet !== false
+  const on = reachable === null ? prefs.showPet !== false : reachable ? (nativeVisible ?? prefs.showPet !== false) : false
   const ready = state.status === 'ready' && state.revision !== undefined && state.writable
   const busy = feedback === 'saving'
   React.useEffect(() => {
@@ -19,9 +20,12 @@ export function PetRow({ form, t }: SettingsProps) {
       try {
         const response = await fetch('http://127.0.0.1:47831/state', { cache: 'no-store' })
         const state = await response.json() as { visible?: unknown }
-        if (active && typeof state.visible === 'boolean') setNativeVisible(state.visible)
+        if (active) {
+          setReachable(true)
+          if (typeof state.visible === 'boolean') setNativeVisible(state.visible)
+        }
       } catch {
-        // The native pet may still be starting; the config value remains the fallback.
+        if (active) setReachable(false)
       }
     }
     void poll()
@@ -34,7 +38,12 @@ export function PetRow({ form, t }: SettingsProps) {
     setNativeVisible(next)
     setFeedback('saving')
     try {
-      await fetch(`http://127.0.0.1:47831/${next ? 'show' : 'hide'}`, { method: 'POST', mode: 'no-cors' })
+      const action = next ? 'show' : 'hide'
+      try {
+        await fetch(`http://127.0.0.1:47831/${action}`, { method: 'POST', mode: 'no-cors' })
+      } catch {
+        await fetch(`http://127.0.0.1:47832/${action}`, { method: 'POST', mode: 'no-cors' })
+      }
       const accepted = await commitChanges(form, state.revision, prefs, { showPet: next })
       setFeedback(accepted ? 'saved' : 'failed')
       if (!accepted) setNativeVisible(!next)

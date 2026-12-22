@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -11,6 +12,8 @@ interface ExitProcess {
 let child: ExitProcess | null = null
 let retryTimer: ReturnType<typeof setTimeout> | null = null
 let retries = 0
+let controlServer: ReturnType<typeof createServer> | null = null
+let launchNative: (() => void) | null = null
 
 function petDataDir(): string {
   const base = process.env.DSH_CHAN_PET_DATA_DIR
@@ -76,5 +79,33 @@ export function startDesktopPet(initiallyVisible = true): void {
       }
     })
   }
+  launchNative = launch
   launch()
+}
+
+/** Host-side recovery endpoint: relaunch the native pet when a user re-enables it after quitting. */
+export function startPetControlServer(): void {
+  if (process.platform !== 'darwin' || controlServer) return
+  controlServer = createServer((req, res) => {
+    const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }
+    const path = (req.url ?? '/').split('?')[0]
+    if (path === '/show') {
+      writeControl({ visible: true, running: true })
+      startDesktopPet(true)
+      if (!child && launchNative && !retryTimer) launchNative()
+      res.writeHead(200, headers)
+      res.end('{"ok":true}')
+      return
+    }
+    if (path === '/hide') {
+      writeControl({ visible: false })
+      res.writeHead(200, headers)
+      res.end('{"ok":true}')
+      return
+    }
+    res.writeHead(200, headers)
+    res.end(JSON.stringify(readControl()))
+  })
+  controlServer.on('error', () => {})
+  controlServer.listen(47832, '127.0.0.1', () => {})
 }
