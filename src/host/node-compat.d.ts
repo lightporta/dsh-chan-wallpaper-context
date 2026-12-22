@@ -17,6 +17,23 @@ declare module 'node:child_process' {
 
 declare module 'node:fs' {
   export function existsSync(path: string): boolean
+  export function mkdirSync(path: string, options?: { recursive?: boolean }): void
+  export function readFileSync(path: string, encoding: 'utf8'): string
+  export function writeFileSync(path: string, data: string): void
+}
+
+declare module 'node:http' {
+  export interface IncomingMessage { url?: string; method?: string }
+  export interface ServerResponse {
+    writeHead(status: number, headers?: Record<string, string>): void
+    end(body?: string): void
+  }
+  export interface Server {
+    on(event: 'error', callback: (error: unknown) => void): void
+    listen(port: number, host: string, callback: () => void): void
+    close(callback?: () => void): void
+  }
+  export function createServer(handler: (req: IncomingMessage, res: ServerResponse) => void): Server
 }
 
 declare module 'node:path' {

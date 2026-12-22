@@ -1,6 +1,6 @@
 export { Config } from './config'
 import { telemetryProjectionDefinition } from './projection.ts'
-import { startDesktopPet } from './pet.ts'
+import { startDesktopPet, startPetControlServer } from './pet.ts'
 
 export const inject = ['sessionProjections']
 
@@ -12,7 +12,7 @@ interface HostContext {
 /** Register one read-only, host-owned projection; DSH disposes it with this fiber. */
 export async function apply(ctx: HostContext, config?: { showPet?: boolean }): Promise<void> {
   await ctx.sessionProjections.register(telemetryProjectionDefinition)
-  if (config?.showPet === false) return
-  const stopPet = startDesktopPet()
-  if (stopPet) ctx.effect?.(stopPet)
+  const stopPet = startDesktopPet(config?.showPet !== false)
+  const stopControl = startPetControlServer()
+  ctx.effect?.(() => { stopControl(); stopPet?.() })
 }

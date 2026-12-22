@@ -17,9 +17,10 @@ host-side context HUD and an embedded, restyled `dsh-context` inspector.
 - Optional EN/简体中文 status captions on Home and HUD hover.
 - **Real transparent desktop pet (macOS)**: a frameless, always-on-top native window with the full-body community blue-whale-maid character from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) (design by ZipZipPipe). She has front/side/back views, breathes and wiggles while idle, can be dragged anywhere across the desktop, turns sideways while dragged, jumps with a speech bubble and sparkles when patted, sleeps on double-click, and has a right-click menu. Position is remembered. The plugin icon is her portrait. No in-page badge.
 - **Resizable pet**: drag the `⤡` handle at the lower-right corner, scroll over the pet, or use right-click → 大小 / Size (70%, 100%, 135%, 170%). The window, speech bubbles and artwork scale together; size is saved with the window position.
-- **Hagemi-style interaction panel**: right-click the pet → 设置… / Settings… (or click `⚙`) opens a floating settings panel with a live 55%–170% **size slider**, expression picker, always-on-top toggle and reset. A menu-bar fish icon keeps Show / Hide, Settings and Quit available even while the pet is hidden.
+- **Hagemi-style interaction panel**: right-click the pet → 设置… / Settings… (or click `⚙`) opens a polished floating panel with tabs (Pet / Desktop / About), a live 55%–170% **size slider**, nine expression tiles, custom switches for visibility and always-on-top, interaction guide and reset. A menu-bar fish icon keeps Show / Hide, Settings and Quit available even while hidden.
 - **Expression range**: Auto, Happy, Shy, Angry, Sleepy, Surprised, Thinking, Hungry and Sad, each with its own animation, emote symbols, blush/heart/anger/tears/rice effects and bilingual speech lines. Auto mode rotates expressions every 12 seconds.
-- **Manual show / hide**: open the pet's floating settings panel (right-click → 设置… / Settings…) and toggle **Show pet on desktop**, or use the menu-bar fish icon. Hiding keeps the process alive, so she can return instantly. The DSH plugin setting `showPet` controls whether the pet launches on the next plugin load.
+- **General Settings switch + manual show / hide**: **Settings → General** now includes a dedicated **Desktop whale-maid pet** switch between wallpaper and font size. Toggling it updates `showPet` immediately through the local control endpoint; the pet settings panel and menu-bar fish icon can also show/hide her. Hiding keeps the process alive.
+- **Full-frame wallpaper**: on Home, the wallpaper is portaled behind the whole DSH frame as a fixed backdrop, so expanding/collapsing the left sidebar no longer changes its crop or size. Sidebars become soft frosted-glass panels over the same wallpaper, and the right column stays aligned.
 
 [<img src="docs/desktop-pet-preview.png" width="320" alt="Desktop pet rendered snapshot">](docs/desktop-pet-preview.png)
 - Embedded `dsh-context v0.98.0` child plugin with upstream statistics,
@@ -57,7 +58,7 @@ native appearance row. Preferences are stored as Host volatile fields:
 | `reduceMotion` | boolean | `false` |
 | `showHud` | boolean | `true` |
 | `showCaptions` | boolean | `true` |
-| `showPet` | boolean | `true` (controls launch on next plugin reload) |
+| `showPet` | boolean | `true` (live show/hide) |
 
 The desktop pet currently targets macOS 12+ (AppKit + WKWebView, arm64 build included; source is in `desktop-pet/main.m`). Its mood animations are local and interaction-driven; it does not yet read DSH session telemetry. Windows/Linux keep the in-app HUD/captions without launching the native window.
 
