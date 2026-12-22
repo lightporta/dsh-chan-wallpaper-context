@@ -34,6 +34,9 @@
 @property (nonatomic, assign) int controlFd;
 @property (nonatomic, strong) dispatch_source_t controlSource;
 @property (nonatomic, strong) NSTimer *controlTimer;
+@property (nonatomic, copy) NSString *expressionName;
+@property (nonatomic, assign) BOOL topmostEnabled;
+@property (nonatomic, strong) WKWebView *settingsWeb;
 @end
 
 @implementation PetController
@@ -59,6 +62,67 @@
   [self createWindow];
   [self setupStatusItem];
   [self startParentMonitor];
+  self.expressionName = @"auto";
+  self.topmostEnabled = YES;
+  __weak typeof(self) weakSelf = self;
+  self.controlTimer = [NSTimer scheduledTimerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *timer) {
+    [weakSelf pollControlFile];
+  }];
+}
+
+- (NSString *)controlPath {
+  return [self.dataDir stringByAppendingPathComponent:@"control.json"];
+}
+- (void)writeControlState {
+  NSMutableDictionary *state = [NSMutableDictionary dictionary];
+  NSData *existing = [NSData dataWithContentsOfFile:[self controlPath]];
+  if (existing.length) {
+    NSDictionary *dict = [NSJSONSerialization JSONObjectWithData:existing options:0 error:nil];
+    if ([dict isKindOfClass:NSDictionary.class]) [state addEntriesFromDictionary:dict];
+  }
+  state[@"visible"] = @(self.window.isVisible);
+  state[@"scale"] = @(self.scale);
+  state[@"topmost"] = @(self.topmostEnabled);
+  state[@"expression"] = self.expressionName ?: @"auto";
+  state[@"revision"] = @((long long)(NSDate.date.timeIntervalSince1970 * 1000.0));
+  [[NSFileManager defaultManager] createDirectoryAtPath:self.dataDir withIntermediateDirectories:YES attributes:nil error:nil];
+  NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
+  [data writeToFile:[self controlPath] atomically:YES];
+}
+- (void)writeNativeState {
+  NSDictionary *state = @{
+    @"visible": @(self.window.isVisible), @"scale": @(self.scale),
+    @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled),
+  };
+  NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
+  [data writeToFile:[self.dataDir stringByAppendingPathComponent:@"state.json"] atomically:YES];
+}
+- (void)applyExpressionCommand:(NSString *)name {
+  self.expressionName = name ?: @"auto";
+  NSString *escaped = [self.expressionName stringByReplacingOccurrencesOfString:@"'" withString:@""];
+  NSString *js = [NSString stringWithFormat:@"window.__chanPetExpression && window.__chanPetExpression('%@')", escaped];
+  [self.web evaluateJavaScript:js completionHandler:nil];
+}
+- (void)pollControlFile {
+  if (!self.window) return;
+  NSData *data = [NSData dataWithContentsOfFile:[self controlPath]];
+  if (!data.length) { [self writeNativeState]; return; }
+  NSDictionary *dict = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+  if (![dict isKindOfClass:NSDictionary.class]) return;
+  if (dict[@"visible"]) {
+    BOOL wantVisible = [dict[@"visible"] boolValue];
+    if (wantVisible && !self.window.isVisible) [self.window orderFrontRegardless];
+    else if (!wantVisible && self.window.isVisible) [self.window orderOut:nil];
+  }
+  if (dict[@"scale"]) {
+    CGFloat wanted = [dict[@"scale"] doubleValue];
+    if (wanted >= 0.55 && wanted <= 2.0 && fabs(wanted - self.scale) > 0.004) [self applyScale:wanted animated:NO];
+  }
+  if (dict[@"topmost"]) self.topmostEnabled = [dict[@"topmost"] boolValue];
+  self.window.level = self.topmostEnabled ? NSStatusWindowLevel : NSNormalWindowLevel;
+  NSString *expression = [dict[@"expression"] isKindOfClass:NSString.class] ? dict[@"expression"] : nil;
+  if (expression.length && ![expression isEqualToString:self.expressionName]) [self applyExpressionCommand:expression];
+  [self writeNativeState];
 }
 
 - (NSRect)defaultFrame {
@@ -112,6 +176,13 @@
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+  NSString *settingsShot = NSProcessInfo.processInfo.environment[@"DSH_CHAN_PET_SETTINGS_SNAPSHOT"];
+  if (settingsShot.length) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      [self showSettings];
+    });
+    return;
+  }
   NSString *snapshotPath = NSProcessInfo.processInfo.environment[@"DSH_CHAN_PET_SNAPSHOT"];
   if (!snapshotPath.length) return;
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -179,10 +250,11 @@
 - (void)menuSetScale:(NSMenuItem *)sender {
   [self applyScale:[sender.representedObject doubleValue] animated:YES];
   [self savePosition];
+  [self writeControlState];
 }
 - (void)menuReset:(id)sender { [self resetPosition]; }
-- (void)hidePet { [self.window orderOut:nil]; }
-- (void)showPet { [self.window makeKeyAndOrderFront:nil]; [self.window orderFrontRegardless]; }
+- (void)hidePet { [self.window orderOut:nil]; [self writeControlState]; }
+- (void)showPet { [self.window makeKeyAndOrderFront:nil]; [self.window orderFrontRegardless]; [self writeControlState]; }
 - (void)menuHide:(id)sender { [self hidePet]; }
 - (void)menuQuit:(id)sender { [NSApp terminate:nil]; }
 - (void)togglePet:(id)sender { if (self.window.isVisible) [self hidePet]; else [self showPet]; }
@@ -209,93 +281,101 @@
   [self applyScale:self.sizeSlider.doubleValue / 100.0 animated:NO];
   self.sizeLabel.stringValue = [NSString stringWithFormat:@"%.0f%%", self.scale * 100.0];
   [self savePosition];
+  [self writeControlState];
 }
 - (void)popupChanged:(id)sender {
   NSArray *names = @[@"auto", @"happy", @"shy", @"angry", @"sleepy", @"surprised", @"thinking", @"hungry", @"sad"];
   NSInteger index = self.moodPopup.indexOfSelectedItem;
   if (index < 0 || index >= (NSInteger)names.count) return;
-  NSString *js = [NSString stringWithFormat:@"window.__chanPetExpression && window.__chanPetExpression('%@')", names[index]];
-  [self.web evaluateJavaScript:js completionHandler:nil];
+  [self applyExpressionCommand:names[index]];
+  [self writeControlState];
 }
 - (void)topmostChanged:(id)sender {
-  self.window.level = self.topmostCheck.state == NSControlStateValueOn ? NSStatusWindowLevel : NSNormalWindowLevel;
-  if (self.topmostCheck.state == NSControlStateValueOn) [self.window orderFrontRegardless];
+  self.topmostEnabled = self.topmostCheck.state == NSControlStateValueOn;
+  self.window.level = self.topmostEnabled ? NSStatusWindowLevel : NSNormalWindowLevel;
+  if (self.topmostEnabled) [self.window orderFrontRegardless];
+  [self writeControlState];
 }
 - (void)visibleChanged:(id)sender {
   if (self.visibleCheck.state == NSControlStateValueOn) [self showPet];
   else [self hidePet];
 }
 
+- (void)pushSettingsState {
+  if (!self.settingsWeb || !self.window) return;
+  NSDictionary *state = @{
+    @"visible": @(self.window.isVisible), @"scale": @(self.scale * 100.0),
+    @"expression": self.expressionName ?: @"auto", @"topmost": @(self.topmostEnabled),
+  };
+  NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
+  NSString *json = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+  NSString *js = [NSString stringWithFormat:@"window.__petSettingsState && window.__petSettingsState(%@)", json];
+  [self.settingsWeb evaluateJavaScript:js completionHandler:nil];
+}
 - (void)showSettings {
   if (!self.settingsWindow) {
-    NSWindow *panel = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 390, 350) styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable) backing:NSBackingStoreBuffered defer:NO];
-    panel.title = @"小鲸娘设置 / Pet Settings";
+    NSRect frame = NSMakeRect(0, 0, 420, 610);
+    NSWindow *panel = [[NSWindow alloc] initWithContentRect:frame styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+    panel.opaque = NO;
+    panel.backgroundColor = NSColor.clearColor;
+    panel.hasShadow = YES;
     panel.level = NSFloatingWindowLevel;
     panel.releasedWhenClosed = NO;
-    [panel center];
-    NSView *view = panel.contentView;
-    NSTextField *title = [NSTextField labelWithString:@"桌面小鲸娘 · DeepSeek-chan"];
-    title.font = [NSFont systemFontOfSize:19 weight:NSFontWeightSemibold];
-    title.frame = NSMakeRect(24, 298, 340, 26);
-    [view addSubview:title];
-    NSTextField *subtitle = [NSTextField labelWithString:@"拖动滑块实时调整大小，设置会自动保存。\nDrag the slider to resize live. Changes are saved automatically."];
-    subtitle.font = [NSFont systemFontOfSize:11];
-    subtitle.textColor = NSColor.secondaryLabelColor;
-    subtitle.maximumNumberOfLines = 2;
-    subtitle.frame = NSMakeRect(24, 260, 342, 36);
-    [view addSubview:subtitle];
-    NSTextField *sizeCaption = [NSTextField labelWithString:@"桌宠大小 / Size"];
-    sizeCaption.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
-    sizeCaption.frame = NSMakeRect(24, 224, 220, 20);
-    [view addSubview:sizeCaption];
-    self.sizeLabel = [NSTextField labelWithString:[NSString stringWithFormat:@"%.0f%%", self.scale * 100.0]];
-    self.sizeLabel.alignment = NSTextAlignmentRight;
-    self.sizeLabel.frame = NSMakeRect(286, 224, 78, 20);
-    [view addSubview:self.sizeLabel];
-    self.sizeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(24, 194, 340, 24)];
-    self.sizeSlider.minValue = 55;
-    self.sizeSlider.maxValue = 170;
-    self.sizeSlider.doubleValue = self.scale * 100.0;
-    self.sizeSlider.continuous = YES;
-    self.sizeSlider.target = self;
-    self.sizeSlider.action = @selector(sliderChanged:);
-    [view addSubview:self.sizeSlider];
-    NSTextField *hint = [NSTextField labelWithString:@"也可以拖动桌宠右下角 ⤡，或在桌宠上滚动滚轮。 / Drag ⤡ or scroll over her."];
-    hint.font = [NSFont systemFontOfSize:11];
-    hint.textColor = NSColor.secondaryLabelColor;
-    hint.frame = NSMakeRect(24, 166, 342, 18);
-    [view addSubview:hint];
-    NSTextField *moodCaption = [NSTextField labelWithString:@"表情 / Expression"];
-    moodCaption.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
-    moodCaption.frame = NSMakeRect(24, 132, 150, 20);
-    [view addSubview:moodCaption];
-    self.moodPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(178, 124, 186, 28) pullsDown:NO];
-    [self.moodPopup addItemsWithTitles:@[@"自动 / Auto", @"开心 / Happy", @"害羞 / Shy", @"生气 / Angry", @"困倦 / Sleepy", @"惊讶 / Surprised", @"思考 / Thinking", @"干饭 / Hungry", @"难过 / Sad"]];
-    self.moodPopup.target = self;
-    self.moodPopup.action = @selector(popupChanged:);
-    [view addSubview:self.moodPopup];
-    self.topmostCheck = [NSButton checkboxWithTitle:@"始终置顶 / Always on top" target:self action:@selector(topmostChanged:)];
-    self.topmostCheck.state = self.window.level == NSStatusWindowLevel ? NSControlStateValueOn : NSControlStateValueOff;
-    self.topmostCheck.frame = NSMakeRect(24, 86, 300, 24);
-    [view addSubview:self.topmostCheck];
-    self.visibleCheck = [NSButton checkboxWithTitle:@"在桌面上显示桌宠 / Show pet on desktop" target:self action:@selector(visibleChanged:)];
-    self.visibleCheck.frame = NSMakeRect(24, 52, 330, 24);
-    [view addSubview:self.visibleCheck];
-    NSButton *reset = [NSButton buttonWithTitle:@"回到右下角 / Reset" target:self action:@selector(menuReset:)];
-    reset.frame = NSMakeRect(24, 10, 160, 28);
-    [view addSubview:reset];
-    NSButton *close = [NSButton buttonWithTitle:@"关闭 / Close" target:self action:@selector(closeSettings:)];
-    close.frame = NSMakeRect(268, 10, 96, 28);
-    [view addSubview:close];
+    panel.movableByWindowBackground = YES;
+    WKWebViewConfiguration *config = [[WKWebViewConfiguration alloc] init];
+    [config.userContentController addScriptMessageHandler:self name:@"settings"];
+    WKWebView *webview = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 420, 610) configuration:config];
+    webview.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    webview.wantsLayer = YES;
+    webview.layer.backgroundColor = NSColor.clearColor.CGColor;
+    @try { [webview setValue:@NO forKey:@"drawsBackground"]; } @catch (__unused NSException *exception) {}
+    panel.contentView = webview;
+    self.settingsWeb = webview;
     self.settingsWindow = panel;
+    NSURL *url = [NSURL fileURLWithPath:[self.appDir stringByAppendingPathComponent:@"settings.html"]];
+    [webview loadFileURL:url allowingReadAccessToURL:[NSURL fileURLWithPath:self.appDir isDirectory:YES]];
   }
-  self.sizeSlider.doubleValue = self.scale * 100.0;
-  self.sizeLabel.stringValue = [NSString stringWithFormat:@"%.0f%%", self.scale * 100.0];
-  self.visibleCheck.state = self.window.isVisible ? NSControlStateValueOn : NSControlStateValueOff;
   [self.settingsWindow makeKeyAndOrderFront:nil];
   [NSApp activateIgnoringOtherApps:YES];
+  [self pushSettingsState];
+  NSString *settingsShot = NSProcessInfo.processInfo.environment[@"DSH_CHAN_PET_SETTINGS_SNAPSHOT"];
+  if (settingsShot.length) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      WKSnapshotConfiguration *config = [[WKSnapshotConfiguration alloc] init];
+      [self.settingsWeb takeSnapshotWithConfiguration:config completionHandler:^(NSImage *image, NSError *error) {
+        if (image && !error) {
+          NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:[image CGImageForProposedRect:NULL context:nil hints:nil]];
+          NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+          [png writeToFile:settingsShot atomically:YES];
+        }
+        [NSApp terminate:nil];
+      }];
+    });
+  }
 }
-
+- (void)handleSettingsMessage:(NSDictionary *)body {
+  NSString *type = [body[@"type"] isKindOfClass:NSString.class] ? body[@"type"] : @"";
+  if ([type isEqualToString:@"scale"]) {
+    [self applyScale:[body[@"value"] doubleValue] / 100.0 animated:NO];
+    [self savePosition];
+    [self writeControlState];
+  } else if ([type isEqualToString:@"expression"]) {
+    [self applyExpressionCommand:body[@"value"]];
+    [self writeControlState];
+  } else if ([type isEqualToString:@"visible"]) {
+    if ([body[@"value"] boolValue]) [self showPet]; else [self hidePet];
+  } else if ([type isEqualToString:@"topmost"]) {
+    self.topmostEnabled = [body[@"value"] boolValue];
+    self.window.level = self.topmostEnabled ? NSStatusWindowLevel : NSNormalWindowLevel;
+    if (self.topmostEnabled) [self.window orderFrontRegardless];
+    [self writeControlState];
+  } else if ([type isEqualToString:@"reset"]) {
+    [self resetPosition];
+  } else if ([type isEqualToString:@"close"]) {
+    [self.settingsWindow orderOut:nil];
+  }
+  [self pushSettingsState];
+}
 - (void)handleControlPath:(NSString *)path {
   if ([path hasPrefix:@"/show"]) [self showPet];
   else if ([path hasPrefix:@"/hide"]) [self hidePet];
@@ -418,6 +498,10 @@
 
 - (void)userContentController:(WKUserContentController *)userContentController didReceiveScriptMessage:(WKScriptMessage *)message {
   NSDictionary *body = [message.body isKindOfClass:NSDictionary.class] ? message.body : @{};
+  if ([message.name isEqualToString:@"settings"]) {
+    [self handleSettingsMessage:body];
+    return;
+  }
   NSString *type = body[@"type"];
   if ([type isEqualToString:@"dragStart"]) {
     self.dragMouse = [NSEvent mouseLocation];
@@ -462,7 +546,7 @@
   }];
 }
 
-- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return YES; }
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return NO; }
 @end
 
 int main(int argc, const char *argv[]) {

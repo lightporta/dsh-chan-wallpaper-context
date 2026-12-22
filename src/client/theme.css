@@ -39,9 +39,24 @@
 .dsc-caption[data-pressure='alert']::before { background: var(--dsw-alias-state-error-primary); }
 .dsc-caption[data-pressure='warm']::before { background: var(--dsw-alias-state-warn-primary); }
 .dsc-home {
-  z-index: -1;
+  z-index: 0;
   background-color: var(--dsw-alias-bg-base);
 }
+#dsc-sky-host {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+html[data-dsc-sky='on'], html[data-dsc-sky='on'] body { background: transparent !important; }
+html[data-dsc-sky='on'] #root { position: relative; z-index: 1; background: transparent !important; }
+html[data-dsc-sky='on'] #root [class*="_frame"] { background: transparent !important; }
+html[data-dsc-sky='on'] #root [class*="_centerCol"] { background: transparent !important; border-left-color: color-mix(in srgb, var(--dsw-alias-border-l3) 70%, transparent) !important; }
+html[data-dsc-sky='on'] #root [class*="_root"][data-phase='hero'] { background: transparent !important; }
+html[data-dsc-sky='on'] #root [class*="_sidebarCol"] { background: linear-gradient(to bottom, color-mix(in srgb, var(--dsw-alias-bg-module-platform) 68%, transparent), color-mix(in srgb, var(--dsw-alias-bg-module-platform) 55%, transparent)) !important; backdrop-filter: blur(22px) saturate(1.16); -webkit-backdrop-filter: blur(22px) saturate(1.16); }
+html[data-dsc-sky='on'] #root [class*="_rightbarCol"] { background: transparent !important; }
+html[data-dsc-sky='on'] #root [data-dockkit-host='dock'] { background-color: color-mix(in srgb, var(--dsw-alias-bg-base) 82%, transparent) !important; backdrop-filter: blur(22px) saturate(1.12); -webkit-backdrop-filter: blur(22px) saturate(1.12); }
 .dsc-picture {
   background-size: cover;
   background-position: right center;

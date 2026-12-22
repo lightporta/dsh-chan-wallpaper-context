@@ -5,6 +5,7 @@ import { Frame, type FrameProps } from './Frame'
 import { Hud } from './Hud'
 import { Settings, type SettingsProps } from './Settings'
 import { WallpaperRow } from './WallpaperRow'
+import { PetRow } from './PetRow'
 import type { SettingsForm } from './preferences'
 import { id, installPalette, type Dispose, type Refs, type ThemeService } from './theme'
 
@@ -50,6 +51,8 @@ export function apply(ctx: ClientContext, config: Refs): void {
   // The native Appearance row is order 10 and Font size is 11 on 0.3.0-rc.4.
   ctx.slots.inject(general, () => ctx.slots.register({ name: general, id: `${id}.wallpaper`, order: 10.5, locale: id },
     ({ useTheme, t }) => React.createElement(WallpaperRow, { form, useTheme, t })))
+  ctx.slots.inject(general, () => ctx.slots.register({ name: general, id: `${id}.pet`, order: 10.6, locale: id },
+    ({ useTheme, t }) => React.createElement(PetRow, { form, useTheme, t })))
   ctx.slots.inject(utilities, () => ctx.slots.register({ name: utilities, id: `${id}.hud`, order: 0, locale: id },
     props => React.createElement(Hud, { ...props, form, openInspector })))
   ctx.slots.inject(frame, () => ctx.slots.register({ name: frame, id: `${id}.frame`, order: -20 },
