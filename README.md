@@ -9,14 +9,14 @@ A **DeepSeek Harness (DSH)** UI, context-telemetry, and cross-platform desktop-c
 ## Highlights
 
 - **Abyss & Mist Daily-Coding Palettes**: WCAG AA dark (`#1B1C20`) and calm dove-blue light (`#C4CDDB`) palettes, plus **Follow DSH**.
-- **Adaptive 2K Girl & Child Wallpapers**: Four local 2K WebP Home wallpapers (`Girl` / `Child` × `Dark` / `Light`) fitted dynamically to the center workspace pane (excluding left/right sidebars), stepping aside for a clean, character-free orbital background in active chats.
+- **Adaptive 2K Girl & Child Wallpapers**: Four local 2K WebP Home wallpapers (`Girl` / `Child` × `Dark` / `Light`) fitted dynamically to the center workspace pane (excluding left/right sidebars), stepping aside for a clean, character-free orbital background in active chats. Choosing a light/dark wallpaper also switches the App theme to match; HUD and Settings keep both in sync.
 - **Auto Avatar Evolution**: Uses the **Child** semi-chibi whale-maid during lightweight idle sessions (`< 40%` context) and shifts smoothly to the **Girl** avatar at `>= 40%` context occupancy or during active reasoning.
 - **Live Context HUD & Embedded Inspector**:
   - Compact session-header ring (`used / limit` + `%`), KV cache-hit badge, pressure states (calm ocean blue `< 60%`, warm amber `60–85%`, coral alert `> 85%` or post-compaction), witty bilingual whale-maid captions, and 1-click Avatar/Theme toggles.
   - Clicking the HUD ring (or running `/context` / `/ds-context`) opens the embedded, DeepSeek-chan-skinned `dsh-context v0.98.0` inspector (composition stacked bar, timeline, context events, browser, and Fleet).
 - **Cross-Platform Frameless Transparent Desktop Whale-Maid (macOS · Windows · Linux)**:
   - **Native AppKit + Cross-Platform Electron Architecture**: Ultra-light native AppKit/WKWebView binary on macOS (`DSHChanPet.app`), plus a full feature-parity Electron transparent window & system-tray runtime (`desktop-pet/electron-main.cjs`) on **Windows 10/11** (DWM layered-window safe, taskbar-hidden) and **Linux** (X11 & XWayland auto-detection + headless server guard), sharing the exact same WebView UI and local control API (`127.0.0.1:47831`).
-  - **16 Transparent Multi-Frame Animations**: Organic idle blinking (`front` ↔ `calm_blink`), beaming happy hops (`happy_01` ↔ `happy_02`), curled-up cloud-pillow sleeping with an inflating sleep bubble (`sleepy_01` ↔ `sleepy_02`), shocked dangling drag kicks (`drag_01` ↔ `drag_02`), mini-laptop coding loop (`working_01` ↔ `working_02`), steaming whale rice-bowl (`hungry`), plus `surprised`, `shy`, `angry`, `thinking`, `sad`, and 360° `front / side / back` spins.
+  - **Walking Cycle + 15 Transparent Multi-Frame States**: Four side-view stepping frames (`walk_01`–`walk_04`, alternating shoes, body sway, bob and dust puffs) play during desktop roaming. Organic idle blinking (`front` ↔ `calm_blink`), beaming happy hops (`happy_01` ↔ `happy_02`), curled-up cloud-pillow sleeping with an inflating sleep bubble (`sleepy_01` ↔ `sleepy_02`), shocked dangling drag kicks (`drag_01` ↔ `drag_02`), mini-laptop coding loop (`working_01` ↔ `working_02`), steaming whale rice-bowl (`hungry`), plus `surprised`, `shy`, `angry`, `thinking`, `sad`, and 360° `front / side / back` spins.
   - **Live DSH Session & Context-Diet Linkage**: Subscribes to Host `session/event` and `agent/error` with zero prompt-token cost! When you work in DSH, she opens her mini-laptop and calls out safe, specific actions in real time (*"Peeking inside `index.ts`~"*, *"Tuning up `pet.js`~"*, *"Pushing commits upstream!"*, *"Running tests (`npm`)!"*), cheers on completion, warns when context gets stuffed (`60%` / `> 85%`), celebrates `92%+` KV cache savings, and burps happily after context compaction.
   - **Drag, Flick-Throw Gravity & Edge-Bounce Physics**: Drag gently to park her anywhere on screen (position & scale persisted), or **flick** her to launch 60fps gravity flight with elastic screen-edge bounces and dizzy impact reactions!
   - **Desktop Roaming Patrol**: When idle in `Auto` mode, she occasionally turns sideways and trots across your desktop to patrol for snacks (pauses immediately when grabbed; toggleable anytime).
@@ -34,7 +34,7 @@ Requires DeepSeek Harness `0.3.0-rc.4` (peer range `^0.3.0-rc.4`).
 - **`next` branch & GitHub Releases**: Latest preview features and automated cross-platform standalone downloads built by GitHub Actions:
   - **Windows x64**: `dsh-chan-pet-win-x64.zip` (unzip and double-click `dsh-chan-pet.vbs` or `dsh-chan-pet.cmd`)
   - **Linux x64**: `dsh-chan-pet-linux-x64.tar.gz` (`tar -xzf` and run `./dsh-chan-pet.sh`)
-  - **macOS arm64**: `dsh-chan-pet-mac-arm64.zip` (`xattr -cr DSHChanPet.app`, then open `DSHChanPet.app`)
+  - **macOS universal (arm64 + x86_64, macOS 12+)**: `dsh-chan-pet-mac-universal.zip` (`xattr -cr DSHChanPet.app`, then open `DSHChanPet.app`)
   - **DSH Plugin Bundle**: `dsh-chan-wallpaper-context-plugin.zip`
 
 ### Build from Source
@@ -43,13 +43,13 @@ Requires DeepSeek Harness `0.3.0-rc.4` (peer range `^0.3.0-rc.4`).
 corepack pnpm install --ignore-scripts
 npm run build
 
-# Optional: rebuild native macOS arm64 pet app
+# Optional: rebuild native macOS universal (arm64 + x86_64) pet app
 bash scripts/build-desktop-pet.sh
 
 # Optional: package standalone desktop pet archive for win32 / linux / darwin
 npm run package:pet -- --platform win32 --arch x64
 npm run package:pet -- --platform linux --arch x64
-npm run package:pet -- --platform darwin --arch arm64
+npm run package:pet -- --platform darwin --arch universal
 ```
 
 Install this directory as a local bundle in DSH Plugins (or via `install_bundle` with the project path). On Windows and Linux, when `showPet` is enabled inside DSH, the Host automatically launches a bundled/PATH Electron runtime—or bootstraps a cached portable Electron runtime under your user config folder on first launch. Keep the standalone `dsh-context` bundle disabled because this plugin embeds its own restyled child copy and owns `/context` & `/ds-context`.

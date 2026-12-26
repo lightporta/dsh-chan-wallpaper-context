@@ -108,7 +108,7 @@ jobs:
           if-no-files-found: error
 
   package-macos:
-    name: Package Desktop Pet (macOS arm64)
+    name: Package Desktop Pet (macOS universal)
     needs: verify
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v')))
     runs-on: macos-latest
@@ -117,12 +117,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Package macOS arm64 native pet
-        run: node scripts/package-desktop-pet.mjs --platform darwin --arch arm64 --out-dir dist-release
+      - name: Package macOS universal (arm64 + x86_64) native pet
+        run: node scripts/package-desktop-pet.mjs --platform darwin --arch universal --out-dir dist-release
       - uses: actions/upload-artifact@v4
         with:
-          name: dsh-chan-pet-mac-arm64
-          path: dist-release/dsh-chan-pet-mac-arm64.zip
+          name: dsh-chan-pet-mac-universal
+          path: dist-release/dsh-chan-pet-mac-universal.zip
           if-no-files-found: error
 
   publish-release:
@@ -166,8 +166,10 @@ jobs:
             const lines = [
               `### 蓝色大肥鱼 × DeepSeek-chan (${tag})`,
               "",
-              "- **Cross-Platform Desktop Whale-Maid**: Ready-to-run standalone packages for **Windows x64** (`dsh-chan-pet-win-x64.zip`), **Linux x64** (`dsh-chan-pet-linux-x64.tar.gz`), and **macOS arm64** (`dsh-chan-pet-mac-arm64.zip`), plus the DeepSeek Harness plugin bundle (`dsh-chan-wallpaper-context-plugin.zip`).",
-              "- **16 Transparent Multi-Frame Animations**: Organic blinking, joyful hops, cloud-pillow sleeping & dream-talk, surprised dangling drag kicks, mini-laptop coding loop, steaming white-rice feeding, desktop roaming, and 60fps flick-throw bounce physics.",
+              "- **Cross-Platform Desktop Whale-Maid**: Ready-to-run standalone packages for **Windows x64** (`dsh-chan-pet-win-x64.zip`), **Linux x64** (`dsh-chan-pet-linux-x64.tar.gz`), and **macOS universal arm64 + x86_64** (`dsh-chan-pet-mac-universal.zip`, macOS 12+), plus the DeepSeek Harness plugin bundle (`dsh-chan-wallpaper-context-plugin.zip`).",
+              "- **Walking Cycle & 15 State Sprites**: Four side-view stepping frames with alternating shoes, body sway, bobbing and dust puffs now play during desktop roaming on both native AppKit and Electron. Existing blinking, happy hops, cloud-pillow sleeping, drag kicks, laptop coding, rice-bowl feeding, 60fps flick-throw physics and live DSH linkage remain.",
+              "- **Wallpaper + App Theme Sync**: Choosing a light or dark wallpaper now updates the App theme atomically; HUD quick theme toggle and Settings edits keep the wallpaper tone in sync. Dark sidebar tokens and workspace-only adaptive wallpaper (top slice for wide panes, full-width meet at <=4:3) are preserved.",
+              "- **Cross-Platform Hardening**: macOS app is now a universal binary (arm64 + x86_64); Windows PATH `electron.cmd` shims spawn through the shell; Linux launcher avoids empty-array failures on older bash under `set -u`.",
               "- **Live DSH Session & Context-Diet Linkage**: Zero-token host commentary for live tool calls, git/test commands, KV cache savings, and context compaction.",
               ""
             ];

@@ -15,7 +15,7 @@ function argValue(flag, fallback) {
 }
 
 const targetPlatform = argValue('--platform', process.platform)
-const targetArch = argValue('--arch', targetPlatform === 'darwin' ? 'arm64' : 'x64')
+const targetArch = argValue('--arch', targetPlatform === 'darwin' ? 'universal' : 'x64')
 const outDir = resolve(ROOT, argValue('--out-dir', 'dist-release'))
 
 const PET_WEB_FILES = [
@@ -105,7 +105,11 @@ function buildPackage() {
     mkdirSync(innerDir, { recursive: true })
 
     if (process.platform === 'darwin') {
-      execFileSync('bash', [join(ROOT, 'scripts', 'build-desktop-pet.sh')], { cwd: ROOT, stdio: 'inherit' })
+      execFileSync('bash', [join(ROOT, 'scripts', 'build-desktop-pet.sh'), targetArch], {
+        cwd: ROOT,
+        stdio: 'inherit',
+        env: { ...process.env, DSH_CHAN_PET_ARCH: targetArch },
+      })
     }
     cpSync(join(ROOT, 'desktop-pet', 'DSHChanPet.app'), join(innerDir, 'DSHChanPet.app'), { recursive: true })
     for (const item of ['index.html', 'pet.css', 'pet.js', 'bridge.js', 'settings.html', 'settings.css', 'settings.js', 'assets']) {

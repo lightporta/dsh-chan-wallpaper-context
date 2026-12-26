@@ -66,6 +66,11 @@ export function shouldForceXWayland(
   return platform === 'linux' && Boolean(env.WAYLAND_DISPLAY) && Boolean(env.DISPLAY)
 }
 
+/** Windows PATH shims are usually `electron.cmd`, which Node can only spawn through a shell. */
+export function shouldSpawnThroughShell(command: string, platform = process.platform): boolean {
+  return platform === 'win32' && /\.(?:cmd|bat)$/i.test(command)
+}
+
 /** Resolve OS-appropriate persistent configuration directory for the desktop pet. */
 export function resolvePetDataDir(
   platform = process.platform,
@@ -339,6 +344,7 @@ export function startDesktopPet(initiallyVisible = true): void {
         env: spec.env,
         detached: false,
         windowsHide: true,
+        shell: shouldSpawnThroughShell(spec.command),
         stdio: 'ignore',
       }) as unknown as ExitProcess
     } catch {

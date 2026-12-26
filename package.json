@@ -1,7 +1,7 @@
 {
   "name": "dsh-chan-wallpaper-context",
-  "version": "0.11.0",
-  "description": "吃白饭的蓝色大肥鱼 × DeepSeek-chan（macOS / Windows / Linux）：Abyss/Mist 双主题、2K 少女/幼年自适应壁纸、会跟着会话敲键盘与盯上下文余量的跨平台透明桌面小鲸鱼（支持投喂白饭、甩抛反弹、自由溜达与抱枕说梦话），以及内嵌重皮肤版 dsh-context 检查器。",
+  "version": "0.12.0",
+  "description": "吃白饭的蓝色大肥鱼 × DeepSeek-chan（macOS / Windows / Linux）：Abyss/Mist 双主题、2K 少女/幼年自适应壁纸、会跟着会话敲键盘与盯上下文余量的跨平台透明桌面小鲸鱼（支持投喂白饭、甩抛反弹、四帧行走自由溜达与抱枕说梦话），以及内嵌重皮肤版 dsh-context 检查器。",
   "license": "PolyForm-Noncommercial-1.0.0",
   "icon": "./icon.png",
   "private": true,

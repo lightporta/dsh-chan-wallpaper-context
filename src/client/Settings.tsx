@@ -2,7 +2,7 @@ import * as React from 'react'
 import type { Preferences, Scheme } from '../types'
 import { avatarModes, defaults, themeModes, wallpaperSchemes } from '../types'
 import { appearance, wallpaper, wallpaperTone } from './theme'
-import { commitChanges, type SettingsForm } from './preferences'
+import { commitChanges, syncAppearanceDraft, type SettingsForm } from './preferences'
 import css from './settings.css'
 
 type Field = keyof Preferences
@@ -73,7 +73,7 @@ export function Settings({ form, t, useTheme }: SettingsProps) {
 
   function edit(patch: Partial<Preferences>) {
     if (locked || revision === undefined) return
-    const next = { ...value, ...patch }
+    const next = syncAppearanceDraft(value, patch)
     setDraft(fields.some(key => next[key] !== base[key])
       ? { revision: draft?.revision ?? revision, base, value: next } : null)
     setNotice(null)

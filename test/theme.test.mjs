@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { Config } from 'dsh-chan-wallpaper-context'
 import { defaults, themeModes, avatarModes } from '../src/types.ts'
 import { appearance, backgroundKey, id, installPalette, nextLayers, overrides, wallpaperTone } from '../src/client/theme.ts'
-import { commitChanges, gallery, selectWallpaper } from '../src/client/preferences.ts'
+import { commitChanges, gallery, selectWallpaper, syncAppearanceDraft } from '../src/client/preferences.ts'
 
 const schemes = ['dark', 'light']
 const values = input => Object.fromEntries(Object.entries(Config(input)).map(([k, v]) => [k, v.get()]))
@@ -24,11 +24,12 @@ test('older settings keep the previous theme-following artwork without a migrati
   const old = values({avatarMode:'girl', themeMode:'light', wallpaperOpacity:0.64})
   assert.equal(old.wallpaperScheme, 'follow-theme')
   for (const mode of schemes) assert.equal(wallpaperTone(old.wallpaperScheme, mode), mode)
+  for (const mode of schemes) assert.equal(wallpaperTone(mode === 'dark' ? 'light' : 'dark', mode), mode)
   assert.equal(old.wallpaperOpacity, 0.64)
   assert.equal(old.avatarMode, 'girl')
 })
 
-test('all four thumbnails atomically select an image without rewriting the UI theme', async () => {
+test('all four thumbnails atomically select an image and keep the UI theme in sync', async () => {
   assert.equal(new Set(gallery.map(({avatar,tone}) => backgroundKey(avatar, tone))).size, 4)
   for (const choice of gallery) {
     const base = values({ themeMode:choice.tone === 'light' ? 'dark' : 'light', showHud:false, reduceMotion:true })
@@ -39,10 +40,11 @@ test('all four thumbnails atomically select an image without rewriting the UI th
     }
     assert.equal(await selectWallpaper(form,37,choice), true)
     assert.deepEqual(writes, [{ revision:37, ops:[
+      { op:'set', path:['themeMode'], value:choice.tone },
       { op:'set', path:['avatarMode'], value:choice.avatar },
       { op:'set', path:['wallpaperScheme'], value:choice.tone },
     ] }])
-    assert.equal(wallpaperTone(choice.tone, base.themeMode),choice.tone)
+    assert.equal(values({ ...base, wallpaperScheme:choice.tone, themeMode:choice.tone }).themeMode, choice.tone)
   }
 })
 
@@ -54,10 +56,11 @@ test('following the theme preserves the selected avatar; detail edits keep the w
     mutate: async ops => { writes.push(ops); return true },
   }
   await selectWallpaper(form,9,{avatar:'girl',tone:'light'})
-  assert.equal(writes.length,0)
+  assert.deepEqual(writes, [[{op:'set',path:['themeMode'],value:'light'}]])
   await selectWallpaper(form,9,'follow-theme')
   await commitChanges(form,9,base,{ ...base, wallpaperOpacity:0.76 })
-  assert.deepEqual(writes, [[{op:'set', path:['wallpaperScheme'], value:'follow-theme'}],
+  assert.deepEqual(writes, [[{op:'set',path:['themeMode'],value:'light'}],
+    [{op:'set', path:['wallpaperScheme'], value:'follow-theme'}],
     [{op:'set',path:['wallpaperOpacity'],value:0.76}]])
 })
 
@@ -69,6 +72,22 @@ test('wallpaper writes fail closed on missing, read-only, stale and rejected sna
     assert.equal(await selectWallpaper(form,4,gallery[0]),false)
   }
   assert.equal(count,1)
+})
+
+test('appearance edits keep app theme and explicit wallpaper tone synchronized', () => {
+  const base = values({ themeMode: 'follow-host', wallpaperScheme: 'follow-theme' })
+  const darkPaper = syncAppearanceDraft(base, { wallpaperScheme: 'dark' })
+  assert.equal(darkPaper.themeMode, 'dark')
+  assert.equal(darkPaper.wallpaperScheme, 'dark')
+  const lightApp = syncAppearanceDraft(darkPaper, { themeMode: 'light' })
+  assert.equal(lightApp.themeMode, 'light')
+  assert.equal(lightApp.wallpaperScheme, 'light')
+  const follow = syncAppearanceDraft(lightApp, { themeMode: 'follow-host' })
+  assert.equal(follow.themeMode, 'follow-host')
+  assert.equal(follow.wallpaperScheme, 'follow-theme')
+  const detail = syncAppearanceDraft(base, { wallpaperOpacity: 0.75 })
+  assert.equal(detail.themeMode, 'follow-host')
+  assert.equal(detail.wallpaperScheme, 'follow-theme')
 })
 
 test('all host / theme / avatar combinations select matching artwork and palette', () => {

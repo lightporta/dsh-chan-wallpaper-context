@@ -116,7 +116,10 @@ export function appearance(mode: Preferences['themeMode'], host: Scheme): Scheme
 }
 
 export function wallpaperTone(choice: Preferences['wallpaperScheme'], theme: Scheme): Scheme {
-  return choice === 'follow-theme' ? theme : choice
+  // Wallpaper and App appearance are a single visual theme. Legacy configs may
+  // still contain a mismatched explicit tone; always render the effective App
+  // theme until the next atomic selection updates both fields together.
+  return theme
 }
 
 export function backgroundKey(avatar: Preferences['avatarMode'], scheme: Scheme) {

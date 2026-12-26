@@ -199,6 +199,7 @@ const SPRITES = {
   pat:       { frames: ['assets/states/happy_01.png', 'assets/states/happy_02.png'], interval: 220 },
   sleepy:    { frames: ['assets/states/sleepy_01.png', 'assets/states/sleepy_02.png'], interval: 1350 },
   dragging:  { frames: ['assets/states/drag_01.png', 'assets/states/drag_02.png'], interval: 165 },
+  walk:      { frames: ['assets/states/walk_01.png', 'assets/states/walk_02.png', 'assets/states/walk_03.png', 'assets/states/walk_04.png'], interval: 145 },
   surprised: { frames: ['assets/states/surprised.png'] },
   shy:       { frames: ['assets/states/shy.png'] },
   angry:     { frames: ['assets/states/angry.png'] },
@@ -230,6 +231,7 @@ let soundEnabled = true
 
 const pet = document.getElementById('pet')
 const frontImg = document.getElementById('front')
+const walkImg = document.getElementById('walk')
 const bubble = document.getElementById('bubble')
 
 function setLanguage(lang) {
@@ -334,8 +336,10 @@ function setView(next) {
 function stopRoamingVisual() {
   if (!isRoaming) return
   isRoaming = false
+  stopSpriteLoops()
   pet.classList.remove('walking')
   pet.style.removeProperty('--side-flip')
+  if (view === 'walk') setView('front')
   window.chanPet?.roamStop?.()
 }
 
@@ -517,8 +521,16 @@ function startRoamStroll(announce = false) {
   const durationMs = Math.round(1300 + Math.abs(dist) * 8.5)
   // side.png faces left natively; scaleX(-1) flips her to face right when walking right
   pet.style.setProperty('--side-flip', dist > 0 ? '-1' : '1')
-  setView('side')
+  setView('walk')
   pet.classList.add('walking')
+  let walkFrame = 0
+  walkImg.src = SPRITES.walk.frames[0]
+  if (!reduceMotion()) {
+    spriteInterval = setInterval(() => {
+      walkFrame = (walkFrame + 1) % SPRITES.walk.frames.length
+      walkImg.src = SPRITES.walk.frames[walkFrame]
+    }, SPRITES.walk.interval)
+  }
   if (announce || Math.random() < 0.42) setBubble(pick(lines.roamStart), 2400)
   window.chanPet?.roamStep?.(dist, durationMs)
 }

@@ -8,6 +8,7 @@ import {
   resolvePetLaunchSpec,
   sanitizeElectronEnv,
   shouldForceXWayland,
+  shouldSpawnThroughShell,
 } from '../src/host/pet.ts'
 
 test('resolvePetDataDir selects standard per-OS user config directories and respects overrides', () => {
@@ -39,6 +40,9 @@ test('hasGraphicalDisplay blocks headless Linux while allowing X11, Wayland, Win
   assert.equal(shouldForceXWayland('linux', { DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' }), true)
   assert.equal(shouldForceXWayland('linux', { DISPLAY: ':0' }), false)
   assert.equal(shouldForceXWayland('win32', { DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' }), false)
+  assert.equal(shouldSpawnThroughShell('C:\\Users\\alice\\AppData\\Roaming\\npm\\electron.cmd', 'win32'), true)
+  assert.equal(shouldSpawnThroughShell('C:\\pet\\runtime\\electron.exe', 'win32'), false)
+  assert.equal(shouldSpawnThroughShell('/usr/bin/electron.cmd', 'linux'), false)
 })
 
 test('resolvePetLaunchSpec picks native AppKit on macOS and strips ELECTRON_RUN_AS_NODE on Windows & Linux', () => {

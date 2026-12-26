@@ -18,8 +18,21 @@ export const gallery: WallpaperChoice[] = [
   { avatar: 'child', tone: 'light' }, { avatar: 'child', tone: 'dark' },
 ]
 
-// Both entry points use revision-fenced, changed-field-only writes. In particular,
-// a wallpaper click must never change the host's preference or our UI themeMode.
+/** Keep the app light/dark mode and an explicitly selected wallpaper tone together. */
+export function syncAppearanceDraft(value: Preferences, patch: Partial<Preferences>): Preferences {
+  const next = { ...value, ...patch }
+  if (patch.wallpaperScheme === 'light' || patch.wallpaperScheme === 'dark') {
+    next.themeMode = patch.wallpaperScheme
+  } else if (patch.themeMode === 'light' || patch.themeMode === 'dark') {
+    if (next.wallpaperScheme !== 'follow-theme') next.wallpaperScheme = patch.themeMode
+  } else if (patch.themeMode === 'follow-host') {
+    next.wallpaperScheme = 'follow-theme'
+  }
+  return next
+}
+
+// Both entry points use revision-fenced, changed-field-only writes. A specific
+// wallpaper tone also updates themeMode so the app and artwork never diverge.
 export function commitChanges(form: SettingsForm, revision: number, base: Preferences, next: Partial<Preferences>) {
   const changes: Parameters<SettingsForm['mutate']>[0][number][] = []
   for (const key of Object.keys(defaults) as Field[]) {
@@ -34,5 +47,5 @@ export async function selectWallpaper(form: SettingsForm, revision: number, choi
   if (state.status !== 'ready' || !state.writable || !state.value || revision !== state.revision) return false
   return commitChanges(form, revision, { ...defaults, ...state.value }, typeof choice === 'string'
     ? { wallpaperScheme: choice }
-    : { avatarMode: choice.avatar, wallpaperScheme: choice.tone })
+    : { avatarMode: choice.avatar, wallpaperScheme: choice.tone, themeMode: choice.tone })
 }

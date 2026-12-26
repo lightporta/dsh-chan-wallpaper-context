@@ -61,8 +61,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 }
 #pet[data-view="front"] #front,
 #pet[data-view="side"] #side,
-#pet[data-view="back"] #back { opacity: 1; }
+#pet[data-view="back"] #back,
+#pet[data-view="walk"] #walk { opacity: 1; }
 #pet[data-view="side"] #side { transform: translateX(-50%) scaleX(var(--side-flip, 1)); }
+#pet[data-view="walk"] #walk { transform: translateX(-50%) scaleX(var(--side-flip, 1)); }
 #pet[data-view="back"] #back { height: 96%; }
 
 #pet[data-mood="happy"] { animation: dsc-happy .64s ease-in-out infinite; }
@@ -73,7 +75,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 #pet[data-mood="sad"] { animation: dsc-sad 2.8s ease-in-out infinite; }
 #pet.working { animation: dsc-work .38s ease-in-out infinite; }
 #pet.thinking { animation: dsc-think 2.4s ease-in-out infinite; }
-#pet.walking { animation: dsc-walk .42s ease-in-out infinite !important; }
+#pet.walking { animation: dsc-walk .58s cubic-bezier(.44, 0, .56, 1) infinite !important; }
 #pet.patting { animation: dsc-pat .46s cubic-bezier(.2, .9, .3, 1.2) 2; }
 #pet.sleeping {
   animation: dsc-sleep 3.6s ease-in-out infinite;
@@ -184,8 +186,24 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
   50% { transform: rotate(1.6deg) translateY(-4px); }
 }
 @keyframes dsc-walk {
-  0%, 100% { transform: translateY(0) rotate(-1.4deg) scale(1.01, .985); }
-  50% { transform: translateY(-8px) rotate(1.4deg) scale(.985, 1.02); }
+  0%, 100% { transform: translateY(0) rotate(-2.2deg) scale(1.01, .985); }
+  25% { transform: translateY(-7px) rotate(-.4deg) scale(.995, 1.012); }
+  50% { transform: translateY(-1px) rotate(2.2deg) scale(.988, 1.016); }
+  75% { transform: translateY(-6px) rotate(.4deg) scale(.995, 1.01); }
+}
+
+#dust { position: absolute; z-index: 1; left: 50%; bottom: 4px; width: 210px; height: 28px; transform: translateX(-50%); pointer-events: none; }
+#dust i { position: absolute; bottom: 0; width: 13px; height: 7px; border-radius: 999px; background: rgba(190, 209, 237, .62); opacity: 0; }
+#dust i:nth-child(1) { left: 22px; }
+#dust i:nth-child(2) { left: 96px; width: 9px; height: 5px; }
+#dust i:nth-child(3) { right: 18px; }
+#pet.walking #dust i { animation: dsc-dust .58s ease-out infinite; }
+#pet.walking #dust i:nth-child(2) { animation-delay: .19s; }
+#pet.walking #dust i:nth-child(3) { animation-delay: .36s; }
+@keyframes dsc-dust {
+  0% { opacity: .5; transform: translate(0, 0) scale(.55); }
+  70% { opacity: .3; }
+  100% { opacity: 0; transform: translate(calc(var(--side-flip, 1) * 24px), -9px) scale(1.45); }
 }
 @keyframes dsc-pat {
   0%, 100% { transform: translateY(0) scale(1, 1); }

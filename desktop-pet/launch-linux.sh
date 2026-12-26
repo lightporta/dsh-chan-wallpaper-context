@@ -22,11 +22,11 @@ fi
 DATA_DIR="${DSH_CHAN_PET_DATA_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/dsh-chan-wallpaper-context-pet}"
 
 if [[ -x "$APP_DIR/runtime/electron" ]]; then
-  exec "$APP_DIR/runtime/electron" "${EXTRA_FLAGS[@]}" "$APP_DIR/electron-main.cjs" "$@"
+  exec "$APP_DIR/runtime/electron" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$APP_DIR/electron-main.cjs" "$@"
 elif [[ -x "$DATA_DIR/electron/electron" ]]; then
-  exec "$DATA_DIR/electron/electron" "${EXTRA_FLAGS[@]}" "$APP_DIR/electron-main.cjs" "$@"
+  exec "$DATA_DIR/electron/electron" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$APP_DIR/electron-main.cjs" "$@"
 elif command -v electron >/dev/null 2>&1; then
-  exec electron "${EXTRA_FLAGS[@]}" "$APP_DIR/electron-main.cjs" "$@"
+  exec electron ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$APP_DIR/electron-main.cjs" "$@"
 else
   echo "[dsh-chan-pet] Electron runtime not found. Run 'npx electron \"$APP_DIR/electron-main.cjs\"' or unpack the standalone Linux x64 release archive." >&2
   exit 1

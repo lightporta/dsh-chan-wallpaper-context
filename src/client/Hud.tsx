@@ -86,10 +86,15 @@ export function Hud({ form, t, useTheme, sessionId, useProjection, useChat, open
 
   async function write(field: 'avatarMode' | 'themeMode', value: Preferences['avatarMode'] | Preferences['themeMode']): Promise<void> {
     if (locked || state.revision === undefined) return
+    type PreferenceOp = { op: 'set'; path: [keyof Preferences]; value: Preferences[keyof Preferences] }
+    const changes: PreferenceOp[] = [{ op: 'set', path: [field], value }]
+    if (field === 'themeMode' && prefs.wallpaperScheme !== 'follow-theme' && prefs.wallpaperScheme !== value) {
+      changes.push({ op: 'set', path: ['wallpaperScheme'], value: value as Preferences['wallpaperScheme'] })
+    }
     setBusy(true)
     setFailed(false)
     try {
-      const accepted = await form.mutate([{ op: 'set', path: [field], value }], state.revision)
+      const accepted = await form.mutate(changes, state.revision)
       if (!accepted) setFailed(true)
     } catch {
       setFailed(true)
