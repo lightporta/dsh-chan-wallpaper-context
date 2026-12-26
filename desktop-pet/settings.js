@@ -5,7 +5,11 @@ const sizeValue = $('#sizeValue')
 const expressions = [...document.querySelectorAll('.expr')]
 const visible = $('#visible')
 const topmost = $('#topmost')
+const workStatusEnabled = $('#workStatusEnabled')
+const roamEnabled = $('#roamEnabled')
+const soundEnabled = $('#soundEnabled')
 const languageButtons = [...document.querySelectorAll('#language button')]
+const actionButtons = [...document.querySelectorAll('.action-btn')]
 let currentLanguage = 'zh'
 let dragging = false
 let currentExpression = 'auto'
@@ -21,14 +25,39 @@ window.addEventListener('pointerup', () => { dragging = false })
 size.addEventListener('input', () => { paintSlider(); send({ type: 'scale', value: Number(size.value) }) })
 size.addEventListener('change', () => { dragging = false })
 $('#sizeReset').addEventListener('click', () => { size.value = 100; paintSlider(); send({ type: 'scale', value: 100 }) })
+
 for (const button of expressions) {
-  button.addEventListener('click', () => { currentExpression = button.dataset.expression; paintExpression(); send({ type: 'expression', value: currentExpression }) })
+  button.addEventListener('click', () => {
+    currentExpression = button.dataset.expression
+    paintExpression()
+    send({ type: 'expression', value: currentExpression })
+  })
 }
 function paintExpression() {
   for (const button of expressions) button.setAttribute('aria-pressed', String(button.dataset.expression === currentExpression))
 }
-visible.addEventListener('click', () => { const next = visible.getAttribute('aria-checked') !== 'true'; visible.setAttribute('aria-checked', String(next)); send({ type: 'visible', value: next }) })
-topmost.addEventListener('click', () => { const next = topmost.getAttribute('aria-checked') !== 'true'; topmost.setAttribute('aria-checked', String(next)); send({ type: 'topmost', value: next }) })
+
+function bindSwitch(el, messageType) {
+  if (!el) return
+  el.addEventListener('click', () => {
+    const next = el.getAttribute('aria-checked') !== 'true'
+    el.setAttribute('aria-checked', String(next))
+    send({ type: messageType, value: next })
+  })
+}
+
+bindSwitch(visible, 'visible')
+bindSwitch(topmost, 'topmost')
+bindSwitch(workStatusEnabled, 'workStatusEnabled')
+bindSwitch(roamEnabled, 'roamEnabled')
+bindSwitch(soundEnabled, 'soundEnabled')
+
+for (const button of actionButtons) {
+  button.addEventListener('click', () => {
+    send({ type: 'action', value: button.dataset.action })
+  })
+}
+
 for (const button of languageButtons) {
   button.addEventListener('click', () => {
     currentLanguage = button.dataset.lang === 'en' ? 'en' : 'zh'
@@ -70,6 +99,9 @@ window.__petSettingsState = state => {
   if (typeof state.language === 'string') { currentLanguage = state.language === 'en' ? 'en' : 'zh'; paintLanguage() }
   visible.setAttribute('aria-checked', String(Boolean(state.visible)))
   topmost.setAttribute('aria-checked', String(Boolean(state.topmost)))
+  if (workStatusEnabled && state.workStatusEnabled !== undefined) workStatusEnabled.setAttribute('aria-checked', String(Boolean(state.workStatusEnabled)))
+  if (roamEnabled && state.roamEnabled !== undefined) roamEnabled.setAttribute('aria-checked', String(Boolean(state.roamEnabled)))
+  if (soundEnabled && state.soundEnabled !== undefined) soundEnabled.setAttribute('aria-checked', String(Boolean(state.soundEnabled)))
 }
 paintSlider()
 paintExpression()

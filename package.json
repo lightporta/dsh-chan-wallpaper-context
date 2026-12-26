@@ -1,7 +1,7 @@
 {
   "name": "dsh-chan-wallpaper-context",
-  "version": "0.10.0",
-  "description": "DeepSeek-chan: themes, wallpapers, a real transparent desktop whale-maid pet, live context HUD and an embedded restyled context inspector.",
+  "version": "0.11.0",
+  "description": "吃白饭的蓝色大肥鱼 × DeepSeek-chan（macOS / Windows / Linux）：Abyss/Mist 双主题、2K 少女/幼年自适应壁纸、会跟着会话敲键盘与盯上下文余量的跨平台透明桌面小鲸鱼（支持投喂白饭、甩抛反弹、自由溜达与抱枕说梦话），以及内嵌重皮肤版 dsh-context 检查器。",
   "license": "PolyForm-Noncommercial-1.0.0",
   "icon": "./icon.png",
   "private": true,
@@ -27,6 +27,7 @@
     "desktop-pet",
     "assets/deepseek-chan-sheet.png",
     "scripts/prepare-pet-art.py",
+    "scripts/package-desktop-pet.mjs",
     "packages/dsh-context/lib",
     "packages/dsh-context/package.json",
     "packages/dsh-context/LICENSE",
@@ -55,6 +56,7 @@
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
     "test": "node --test test/*.test.mjs",
+    "package:pet": "node scripts/package-desktop-pet.mjs",
     "update:ds-context": "node scripts/update-ds-context.mjs"
   },
   "dependencies": {

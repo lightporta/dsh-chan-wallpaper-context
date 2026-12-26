@@ -1,0 +1,162 @@
+name: CI & Cross-Platform Release
+
+on:
+  push:
+    branches:
+      - main
+      - next
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+      - next
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify Plugin (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --ignore-scripts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build plugin bundle
+        run: npm run build
+      - name: Run unit tests
+        run: npm test
+
+  package-windows:
+    name: Package Desktop Pet (Windows x64)
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v')))
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Package Windows x64 standalone pet
+        run: node scripts/package-desktop-pet.mjs --platform win32 --arch x64 --out-dir dist-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsh-chan-pet-win-x64
+          path: dist-release/dsh-chan-pet-win-x64.zip
+          if-no-files-found: error
+
+  package-linux:
+    name: Package Desktop Pet (Linux x64)
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v')))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - name: Install & build full DSH plugin bundle
+        run: |
+          pnpm install --ignore-scripts
+          npm run build
+      - name: Package Linux x64 standalone pet & plugin bundle
+        run: |
+          node scripts/package-desktop-pet.mjs --platform linux --arch x64 --out-dir dist-release
+          version=$(node -p "require('./package.json').version")
+          mkdir -p ".tmp/bundle-stage/dsh-chan-wallpaper-context"
+          cp -a dist lib cordis.patch.yml locale icon.png NOTICE.md README.md README.zh.md package.json desktop-pet packages ".tmp/bundle-stage/dsh-chan-wallpaper-context/"
+          (cd .tmp/bundle-stage && zip -rq "../../dist-release/dsh-chan-wallpaper-context-plugin.zip" dsh-chan-wallpaper-context)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsh-chan-pet-linux-and-plugin
+          path: |
+            dist-release/dsh-chan-pet-linux-x64.tar.gz
+            dist-release/dsh-chan-wallpaper-context-plugin.zip
+          if-no-files-found: error
+
+  package-macos:
+    name: Package Desktop Pet (macOS arm64)
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v')))
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Package macOS arm64 native pet
+        run: node scripts/package-desktop-pet.mjs --platform darwin --arch arm64 --out-dir dist-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsh-chan-pet-mac-arm64
+          path: dist-release/dsh-chan-pet-mac-arm64.zip
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [package-windows, package-linux, package-macos]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Create or update GitHub Release (next Pre-release or Stable Tag)
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "${GITHUB_REF}" == "refs/heads/next" ]]; then
+            TAG="v${version}-next"
+            TITLE="v${version}-next · DeepSeek-chan & 蓝色大肥鱼 (Next Preview)"
+            PRERELEASE_FLAG="--prerelease"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            TITLE="${TAG} · DeepSeek-chan & 蓝色大肥鱼"
+            if [[ "$TAG" == *-* ]]; then
+              PRERELEASE_FLAG="--prerelease"
+            else
+              PRERELEASE_FLAG="--latest"
+            fi
+          fi
+
+          NOTES=$(cat <<EOF
+          ### 蓝色大肥鱼 × DeepSeek-chan (${TAG})
+
+          - **Cross-Platform Desktop Whale-Maid**: Available for **Windows x64** (\`dsh-chan-pet-win-x64.zip\`), **Linux x64** (\`dsh-chan-pet-linux-x64.tar.gz\`), and **macOS arm64** (\`dsh-chan-pet-mac-arm64.zip\`), plus the ready-to-install DeepSeek Harness plugin bundle (\`dsh-chan-wallpaper-context-plugin.zip\`).
+          - **16 Transparent Multi-Frame Animations**: Organic blinking, joyful hops, cloud-pillow sleeping + dream-talk, surprised dangling drag kicks, mini-laptop coding loop, steaming white-rice feeding, desktop roaming, and 60fps flick-throw bounce physics.
+          - **Live DSH Session & Context-Diet Linkage**: Zero-token host commentary for live tool calls, git/test commands, KV cache savings, and context compaction.
+          EOF
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create "$TAG" release-assets/* --target "${GITHUB_SHA}" --title "$TITLE" --notes "$NOTES" $PRERELEASE_FLAG
+          fi

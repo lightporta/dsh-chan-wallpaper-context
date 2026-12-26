@@ -13,8 +13,8 @@
       <div class="identity">
         <div class="avatar"><img src="assets/front.png" alt=""></div>
         <div>
-          <h1>大肥鱼设置</h1>
-          <p>DeepSeek-chan · Desktop Pet</p>
+          <h1>蓝色大肥鱼 · 设置</h1>
+          <p>DeepSeek-chan · Whale-Maid Companion</p>
         </div>
       </div>
       <button id="close" class="close" aria-label="关闭设置" title="关闭">×</button>
@@ -30,26 +30,37 @@
       <section class="pane" data-pane="pet">
         <div class="hero-card">
           <div class="hero-copy">
-            <span class="eyebrow">YOUR LITTLE WHALE MAID</span>
-            <h2>今天也一起加油。</h2>
-            <p>拖动下面的滑块，她会立刻跟着变大或变小；位置和大小都会自动记住。</p>
+            <span class="eyebrow">吃白饭的蓝色大肥鱼</span>
+            <h2>今天也要一起加油！</h2>
+            <p>嘴硬心软的小鲸鱼女仆：会盯着你的会话敲代码、管着上下文余量，闲不住还会溜达两圈讨碗白米饭。</p>
           </div>
           <div class="hero-art"><img src="assets/front.png" alt="DeepSeek-chan"></div>
         </div>
 
         <div class="card">
           <div class="row-head">
-            <div><div class="label">对话语言 <small>Bubble language</small></div><div class="hint">只切换大肥鱼冒泡说的话，不影响界面语言；默认中文。</div></div>
+            <div><div class="label">快捷逗鱼 <small>Quick interactions</small></div><div class="hint">点一下就能现场投喂白米饭、听她碎碎念，或者派她出去巡逻。</div></div>
           </div>
-          <div id="language" class="segmented" role="group" aria-label="对话语言">
-            <button data-lang="zh" aria-pressed="true"><span>中文</span><small>简体中文</small></button>
-            <button data-lang="en" aria-pressed="false"><span>English</span><small>English bubbles</small></button>
+          <div class="quick-actions">
+            <button class="soft-btn action-btn" data-action="feed">🍚 喂一碗白饭</button>
+            <button class="soft-btn action-btn" data-action="whisper">💬 来句碎碎念</button>
+            <button class="soft-btn action-btn" data-action="roam">🐾 桌面溜达</button>
           </div>
         </div>
 
         <div class="card">
           <div class="row-head">
-            <div><div class="label">大小 <small>Size</small></div><div class="hint">55% – 170%，也支持在桌宠上滚动滚轮调整。</div></div>
+            <div><div class="label">对话语言 <small>Bubble language</small></div><div class="hint">只切换大肥鱼冒泡说的话（含工具联动与梦话），默认简体中文。</div></div>
+          </div>
+          <div id="language" class="segmented" role="group" aria-label="对话语言">
+            <button data-lang="zh" aria-pressed="true"><span>中文</span><small>傲娇大肥鱼原味台词</small></button>
+            <button data-lang="en" aria-pressed="false"><span>English</span><small>English whale-maid lines</small></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-head">
+            <div><div class="label">大小 <small>Size</small></div><div class="hint">55% – 170%，也支持把鼠标悬停在她身上滚动滚轮缩放。</div></div>
             <div class="size-tools"><span id="sizeValue" class="value">100%</span><button id="sizeReset" class="soft-btn">默认</button></div>
           </div>
           <div class="slider-wrap"><input id="size" class="slider" type="range" min="55" max="170" step="1" value="100" aria-label="桌宠大小"></div>
@@ -58,7 +69,7 @@
 
         <div class="card">
           <div class="row-head">
-            <div><div class="label">表情 <small>Expression</small></div><div class="hint">选一个表情让她保持，或交给「自动」每 12 秒换一种心情。</div></div>
+            <div><div class="label">表情 <small>Expression</small></div><div class="hint">选一个表情让她固定保持，或交给「自动」随会话状态与时辰自然切换。</div></div>
           </div>
           <div id="expressions" class="expressions" role="group" aria-label="桌宠表情">
             <button class="expr" data-expression="auto"><i>✦</i><span>自动<small>Auto</small></span></button>
@@ -75,12 +86,27 @@
 
         <div class="card">
           <div class="row switch-row">
-            <div><div class="label">在桌面上显示 <small>Show on desktop</small></div><div class="hint">隐藏后她仍在后台等你，随时可以重新叫出来。</div></div>
+            <div><div class="label">DSH 会话联动 <small>Follow DSH work</small></div><div class="hint">跟随思考、读改代码、跑命令、上下文吃撑与压缩实时切换动画并播报。</div></div>
+            <button id="workStatusEnabled" class="switch" role="switch" aria-checked="true" aria-label="DSH 会话联动"></button>
+          </div>
+          <div class="divider"></div>
+          <div class="row switch-row">
+            <div><div class="label">桌面自由溜达 <small>Desktop roaming</small></div><div class="hint">空闲时偶尔转身在屏幕底边散步巡逻，拖住她时立即乖乖停步。</div></div>
+            <button id="roamEnabled" class="switch" role="switch" aria-checked="true" aria-label="桌面自由溜达"></button>
+          </div>
+          <div class="divider"></div>
+          <div class="row switch-row">
+            <div><div class="label">互动气泡音效 <small>Click &amp; feed sound</small></div><div class="hint">摸头、投喂白饭和撞墙反弹时播放轻柔水泡音效。</div></div>
+            <button id="soundEnabled" class="switch" role="switch" aria-checked="true" aria-label="互动气泡音效"></button>
+          </div>
+          <div class="divider"></div>
+          <div class="row switch-row">
+            <div><div class="label">在桌面上显示 <small>Show on desktop</small></div><div class="hint">隐藏后她仍在后台等你，随时可从菜单栏小鱼图标叫回来。</div></div>
             <button id="visible" class="switch" role="switch" aria-label="在桌面上显示桌宠"></button>
           </div>
           <div class="divider"></div>
           <div class="row switch-row">
-            <div><div class="label">始终置顶 <small>Always on top</small></div><div class="hint">让她浮在其他应用窗口上方；关闭后只留在桌面层。</div></div>
+            <div><div class="label">始终置顶 <small>Always on top</small></div><div class="hint">让她浮在其他应用窗口上方；关闭后只留在普通桌面窗口层。</div></div>
             <button id="topmost" class="switch" role="switch" aria-label="始终置顶"></button>
           </div>
         </div>
@@ -88,28 +114,28 @@
 
       <section class="pane" data-pane="desktop" hidden>
         <div class="card intro-card">
-          <div class="label">怎么和她玩 <small>Interactions</small></div>
+          <div class="label">养鱼指南 <small>How to raise your whale maid</small></div>
           <div class="tips">
-            <div class="tip"><span class="tip-icon">☝</span><div><b>摸摸头</b><p>单击桌宠，她会开心地跳一下。</p></div></div>
-            <div class="tip"><span class="tip-icon">✥</span><div><b>带她走</b><p>按住拖动到桌面任意位置，松开会记住新位置。</p></div></div>
-            <div class="tip"><span class="tip-icon">☾</span><div><b>哄她睡觉</b><p>双击进入困倦状态，再点一下就会醒来。</p></div></div>
-            <div class="tip"><span class="tip-icon">⇅</span><div><b>滚轮缩放</b><p>把鼠标放在她身上滚动滚轮，或打开菜单栏图标里的设置拖动滑杆。</p></div></div>
-            <div class="tip"><span class="tip-icon">≡</span><div><b>右键菜单</b><p>摸头、转身、工作、睡觉、大小预设和这个设置页。</p></div></div>
+            <div class="tip"><span class="tip-icon">☝</span><div><b>摸摸头 &amp; 傲娇回应</b><p>单击桌宠，她会开心地蹦起来冒爱心，嘴上嘴硬但尾巴很诚实。</p></div></div>
+            <div class="tip"><span class="tip-icon">✥</span><div><b>拖拽摆放 &amp; 甩抛反弹</b><p>慢慢拖放会稳稳停在新位置；快速一甩则会带重力飞行并在屏幕边缘 Q 弹反弹！</p></div></div>
+            <div class="tip"><span class="tip-icon">🍚</span><div><b>投喂白饭 &amp; 时辰碎碎念</b><p>右键菜单或按 <code>F</code> 喂一碗白米饭；按 <code>T</code> 触发早午晚餐点与玩梗碎碎念。</p></div></div>
+            <div class="tip"><span class="tip-icon">☾</span><div><b>抱枕真睡 &amp; 周期梦话</b><p>双击或按 <code>Z</code> 让她在云朵枕头上安静睡去，睡着时免打扰还会偶尔说白饭梦话。</p></div></div>
+            <div class="tip"><span class="tip-icon">⚡</span><div><b>实时工作 &amp; 上下文联动</b><p>你在 DSH 读文件、改代码、跑测试或压缩上下文时，她会抱起小电脑同步播报。</p></div></div>
           </div>
         </div>
         <div class="card">
           <div class="row-head">
-            <div><div class="label">位置 <small>Position</small></div><div class="hint">把她送回屏幕右下角，大小保持不变。</div></div>
+            <div><div class="label">位置复位 <small>Reset position</small></div><div class="hint">把溜达远了或甩飞的大肥鱼送回屏幕右下角，大小保持不变。</div></div>
             <button id="reset" class="soft-btn large">回到右下角</button>
           </div>
         </div>
         <div class="card quit-card">
-          <div><div class="label">退出大肥鱼 <small>Quit</small></div><div class="hint">结束桌宠进程并同步关闭设置开关；之后可在 DSH 的「设置 → 通用 → 桌面大肥鱼」重新打开。</div></div>
+          <div><div class="label">退出大肥鱼 <small>Quit</small></div><div class="hint">结束桌宠进程并同步关闭设置开关；之后可在 DSH 的「设置 → 通用 → 桌面大肥鱼」重新唤出。</div></div>
           <button id="quit" class="danger-btn">退出大肥鱼</button>
         </div>
         <div class="card note-card">
-          <div class="label">不太想见她？ <small>Need a break?</small></div>
-          <p>关掉「在桌面上显示」或点击菜单栏的小鱼图标即可隐藏，后台进程不会退出。想要彻底退出请用右键菜单或菜单栏里的「退出桌宠」。</p>
+          <div class="label">快捷键小抄 <small>Shortcuts while focused</small></div>
+          <p>点击桌宠后可直接按：<code>Space / Enter</code> 摸头 · <code>F</code> 喂白饭 · <code>T</code> 碎碎念 · <code>Z</code> 睡觉/叫醒 · <code>R</code> 转圈展示。</p>
         </div>
       </section>
 
@@ -117,16 +143,16 @@
         <div class="about-card">
           <div class="about-art"><img src="assets/front.png" alt=""></div>
           <h2>蓝色大肥鱼 · 女仆鲸鱼娘</h2>
-          <p class="about-lead">非官方同人角色，谢谢你愿意让她住在桌面上。</p>
+          <p class="about-lead">赖在你的桌面与 DeepSeek Harness 里不走的吃白饭小鲸鱼。</p>
         </div>
         <div class="card credits">
           <div class="credit"><span>原型</span><b>上善无形 ·「溟月」</b></div>
           <div class="credit"><span>DeepSeek 女仆设定</span><b>ZipZipPipe</b></div>
-          <div class="credit"><span>桌宠立绘素材</span><b>PC2005-cloud/dsh-pet</b></div>
-          <div class="credit"><span>交互设计参考</span><b>hagemi-pet-agy</b></div>
-          <div class="credit"><span>插件版本</span><b>dsh-chan-wallpaper-context 0.10.0</b></div>
+          <div class="credit"><span>养鱼生态与立绘致敬</span><b>PC2005-cloud/dsh-pet</b></div>
+          <div class="credit"><span>交互面板灵感</span><b>hagemi-pet-agy</b></div>
+          <div class="credit"><span>插件版本</span><b>dsh-chan-wallpaper-context 0.11.0</b></div>
         </div>
-        <div class="card note-card"><p>角色形象遵循 CC BY-NC-SA 4.0，仅用于非商业的爱与陪伴。插件代码为 MIT，内嵌上下文检查器为 Apache-2.0。完整署名见插件仓库的 NOTICE.md。</p></div>
+        <div class="card note-card"><p>角色形象遵循 CC BY-NC-SA 4.0，仅用于非商业的爱与陪伴。原创代码遵循仓库 LICENSE（PolyForm Noncommercial 1.0.0），内嵌上下文检查器遵循 Apache-2.0。完整署名见 NOTICE.md。</p></div>
       </section>
     </main>
 

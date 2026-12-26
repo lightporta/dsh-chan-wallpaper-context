@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+import { execFileSync } from 'node:child_process'
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const PKG = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+const VERSION = PKG.version
+const ELECTRON_RANGE = process.env.ELECTRON_RANGE || 'electron@33'
+
+function argValue(flag, fallback) {
+  const idx = process.argv.indexOf(flag)
+  return idx !== -1 && process.argv[idx + 1] ? process.argv[idx + 1] : fallback
+}
+
+const targetPlatform = argValue('--platform', process.platform)
+const targetArch = argValue('--arch', targetPlatform === 'darwin' ? 'arm64' : 'x64')
+const outDir = resolve(ROOT, argValue('--out-dir', 'dist-release'))
+
+const PET_WEB_FILES = [
+  'index.html',
+  'pet.css',
+  'pet.js',
+  'bridge.js',
+  'settings.html',
+  'settings.css',
+  'settings.js',
+  'electron-main.cjs',
+  'electron-preload.cjs',
+  'launch-windows.cmd',
+  'launch-linux.sh',
+  'assets',
+]
+
+function installLocalElectronDist(platform, arch) {
+  const cacheRoot = join(ROOT, '.tmp', `electron-npm-${platform}-${arch}`)
+  const distDir = join(cacheRoot, 'node_modules', 'electron', 'dist')
+  if (existsSync(distDir)) return distDir
+
+  mkdirSync(cacheRoot, { recursive: true })
+  writeFileSync(join(cacheRoot, 'package.json'), '{"name":"dsh-chan-pet-runtime","private":true}\n')
+  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+  execFileSync(npmCmd, ['install', '--no-save', '--no-audit', '--no-fund', ELECTRON_RANGE], {
+    cwd: cacheRoot,
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      npm_config_platform: platform,
+      npm_config_arch: arch,
+      electron_config_cache: join(ROOT, '.tmp', 'electron-dl-cache'),
+    },
+  })
+  if (!existsSync(distDir)) {
+    throw new Error(`Electron dist directory was not created at ${distDir}`)
+  }
+  return distDir
+}
+
+function buildPackage() {
+  mkdirSync(outDir, { recursive: true })
+  const stageRoot = join(ROOT, '.tmp', `stage-${targetPlatform}-${targetArch}`)
+  rmSync(stageRoot, { recursive: true, force: true })
+  mkdirSync(stageRoot, { recursive: true })
+
+  if (targetPlatform === 'darwin') {
+    const innerName = `dsh-chan-pet-${VERSION}-mac-${targetArch}`
+    const innerDir = join(stageRoot, innerName)
+    mkdirSync(innerDir, { recursive: true })
+
+    if (process.platform === 'darwin') {
+      execFileSync('bash', [join(ROOT, 'scripts', 'build-desktop-pet.sh')], { cwd: ROOT, stdio: 'inherit' })
+    }
+    cpSync(join(ROOT, 'desktop-pet', 'DSHChanPet.app'), join(innerDir, 'DSHChanPet.app'), { recursive: true })
+    for (const item of ['index.html', 'pet.css', 'pet.js', 'bridge.js', 'settings.html', 'settings.css', 'settings.js', 'assets']) {
+      cpSync(join(ROOT, 'desktop-pet', item), join(innerDir, item), { recursive: true })
+    }
+    writeFileSync(join(innerDir, 'README.txt'),
+      `蓝色大肥鱼 · DeepSeek-chan Desktop Pet (${VERSION} macOS ${targetArch})\n\n` +
+      `First launch (unsigned open-source app):\n` +
+      `  xattr -cr DSHChanPet.app\n` +
+      `Then double-click DSHChanPet.app.\n`)
+
+    const outZip = join(outDir, `dsh-chan-pet-mac-${targetArch}.zip`)
+    rmSync(outZip, { force: true })
+    if (process.platform === 'darwin') {
+      execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', innerDir, outZip], { stdio: 'inherit' })
+    } else {
+      execFileSync('zip', ['-rq', outZip, innerName], { cwd: stageRoot, stdio: 'inherit' })
+    }
+    console.log(`Packaged ${outZip}`)
+    return
+  }
+
+  if (targetPlatform === 'win32') {
+    const innerName = `dsh-chan-pet-${VERSION}-win-${targetArch}`
+    const innerDir = join(stageRoot, innerName)
+    const appSubdir = join(innerDir, 'app')
+    const runtimeDir = join(appSubdir, 'runtime')
+    mkdirSync(appSubdir, { recursive: true })
+
+    for (const item of PET_WEB_FILES) {
+      cpSync(join(ROOT, 'desktop-pet', item), join(appSubdir, item), { recursive: true })
+    }
+    const electronDist = installLocalElectronDist('win32', targetArch)
+    cpSync(electronDist, runtimeDir, { recursive: true })
+
+    // Windowless VBScript launcher so double-clicking opens the transparent pet with zero console flash
+    writeFileSync(join(innerDir, 'dsh-chan-pet.vbs'),
+      `Set fso = CreateObject("Scripting.FileSystemObject")\r\n` +
+      `Set sh = CreateObject("WScript.Shell")\r\n` +
+      `base = fso.GetParentFolderName(WScript.ScriptFullName)\r\n` +
+      `exe = base & "\\app\\runtime\\electron.exe"\r\n` +
+      `entry = base & "\\app\\electron-main.cjs"\r\n` +
+      `sh.Run Chr(34) & exe & Chr(34) & " " & Chr(34) & entry & Chr(34), 0, False\r\n`)
+    writeFileSync(join(innerDir, 'dsh-chan-pet.cmd'),
+      `@echo off\r\nstart "" "%~dp0app\\runtime\\electron.exe" "%~dp0app\\electron-main.cjs"\r\n`)
+    writeFileSync(join(innerDir, 'README.txt'),
+      `蓝色大肥鱼 · DeepSeek-chan Desktop Pet (${VERSION} Windows ${targetArch})\r\n\r\n` +
+      `Double-click dsh-chan-pet.vbs (or dsh-chan-pet.cmd) to summon your desktop whale-maid!\r\n` +
+      `Right-click her or click the system tray icon for Settings, White-Rice Feeding, and Quit.\r\n`)
+
+    const outZip = join(outDir, `dsh-chan-pet-win-${targetArch}.zip`)
+    rmSync(outZip, { force: true })
+    if (process.platform === 'win32') {
+      execFileSync('powershell.exe', [
+        '-NoProfile', '-NonInteractive', '-Command',
+        `Compress-Archive -Path '${innerDir.replace(/'/g, "''")}' -DestinationPath '${outZip.replace(/'/g, "''")}' -CompressionLevel Optimal`,
+      ], { stdio: 'inherit' })
+    } else {
+      execFileSync('zip', ['-rq', outZip, innerName], { cwd: stageRoot, stdio: 'inherit' })
+    }
+    console.log(`Packaged ${outZip}`)
+    return
+  }
+
+  if (targetPlatform === 'linux') {
+    const innerName = `dsh-chan-pet-${VERSION}-linux-${targetArch}`
+    const innerDir = join(stageRoot, innerName)
+    const runtimeDir = join(innerDir, 'runtime')
+    mkdirSync(innerDir, { recursive: true })
+
+    for (const item of PET_WEB_FILES) {
+      cpSync(join(ROOT, 'desktop-pet', item), join(innerDir, item), { recursive: true })
+    }
+    const electronDist = installLocalElectronDist('linux', targetArch)
+    cpSync(electronDist, runtimeDir, { recursive: true })
+
+    const shLauncher = join(innerDir, 'dsh-chan-pet.sh')
+    cpSync(join(ROOT, 'desktop-pet', 'launch-linux.sh'), shLauncher)
+    chmodSync(shLauncher, 0o755)
+    chmodSync(join(innerDir, 'launch-linux.sh'), 0o755)
+    if (existsSync(join(runtimeDir, 'electron'))) chmodSync(join(runtimeDir, 'electron'), 0o755)
+    if (existsSync(join(runtimeDir, 'chrome-sandbox'))) chmodSync(join(runtimeDir, 'chrome-sandbox'), 0o755)
+
+    writeFileSync(join(innerDir, 'dsh-chan-pet.desktop'),
+      `[Desktop Entry]\n` +
+      `Type=Application\n` +
+      `Name=DeepSeek-chan Desktop Pet (蓝色大肥鱼)\n` +
+      `Comment=Transparent desktop whale-maid companion for DeepSeek Harness\n` +
+      `Exec=./dsh-chan-pet.sh\n` +
+      `Icon=./assets/front.png\n` +
+      `Terminal=false\n` +
+      `Categories=Utility;\n`)
+    chmodSync(join(innerDir, 'dsh-chan-pet.desktop'), 0o755)
+
+    const outTar = join(outDir, `dsh-chan-pet-linux-${targetArch}.tar.gz`)
+    rmSync(outTar, { force: true })
+    execFileSync('tar', ['-czf', outTar, '-C', stageRoot, innerName], { stdio: 'inherit' })
+    console.log(`Packaged ${outTar}`)
+    return
+  }
+
+  throw new Error(`Unsupported target platform: ${targetPlatform}`)
+}
+
+buildPackage()
