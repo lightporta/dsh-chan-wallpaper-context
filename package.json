@@ -55,7 +55,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test",
     "package:pet": "node scripts/package-desktop-pet.mjs",
     "update:ds-context": "node scripts/update-ds-context.mjs"
   },

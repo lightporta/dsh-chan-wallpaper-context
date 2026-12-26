@@ -239,6 +239,7 @@ function ensurePortableElectron(dataDir: string, onReady: () => void): void {
       cwd: runtimeRoot,
       stdio: 'ignore',
       windowsHide: true,
+      shell: process.platform === 'win32',
     })
   } catch {
     bootstrapInFlight = false

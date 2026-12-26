@@ -35,26 +35,62 @@ const PET_WEB_FILES = [
 
 function installLocalElectronDist(platform, arch) {
   const cacheRoot = join(ROOT, '.tmp', `electron-npm-${platform}-${arch}`)
-  const distDir = join(cacheRoot, 'node_modules', 'electron', 'dist')
+  const electronPkgDir = join(cacheRoot, 'node_modules', 'electron')
+  const distDir = join(electronPkgDir, 'dist')
   if (existsSync(distDir)) return distDir
 
   mkdirSync(cacheRoot, { recursive: true })
   writeFileSync(join(cacheRoot, 'package.json'), '{"name":"dsh-chan-pet-runtime","private":true}\n')
-  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+  const isWinHost = process.platform === 'win32'
+  const npmCmd = isWinHost ? 'npm.cmd' : 'npm'
+  const dlCache = join(ROOT, '.tmp', 'electron-dl-cache')
+  const installEnv = {
+    ...process.env,
+    electron_config_cache: dlCache,
+  }
+  if (platform !== process.platform) installEnv.npm_config_platform = platform
+  if (arch !== process.arch) installEnv.npm_config_arch = arch
+
   execFileSync(npmCmd, ['install', '--no-save', '--no-audit', '--no-fund', ELECTRON_RANGE], {
     cwd: cacheRoot,
     stdio: 'inherit',
-    env: {
-      ...process.env,
-      npm_config_platform: platform,
-      npm_config_arch: arch,
-      electron_config_cache: join(ROOT, '.tmp', 'electron-dl-cache'),
-    },
+    shell: isWinHost,
+    env: installEnv,
   })
+
+  if (!existsSync(distDir) && existsSync(join(electronPkgDir, 'install.js'))) {
+    execFileSync(process.execPath, [join(electronPkgDir, 'install.js')], {
+      cwd: electronPkgDir,
+      stdio: 'inherit',
+      env: {
+        ...installEnv,
+        npm_config_platform: platform,
+        npm_config_arch: arch,
+      },
+    })
+  }
+
   if (!existsSync(distDir)) {
     throw new Error(`Electron dist directory was not created at ${distDir}`)
   }
   return distDir
+}
+
+function createWindowsZip(stageRoot, innerName, innerDir, outZip) {
+  if (process.platform !== 'win32') {
+    execFileSync('zip', ['-rq', outZip, innerName], { cwd: stageRoot, stdio: 'inherit' })
+    return
+  }
+  try {
+    execFileSync('tar.exe', ['-a', '-cf', outZip, '-C', stageRoot, innerName], { stdio: 'inherit' })
+    if (existsSync(outZip)) return
+  } catch {
+    // Fall back to PowerShell Compress-Archive if bsdtar is unavailable
+  }
+  execFileSync('powershell.exe', [
+    '-NoProfile', '-NonInteractive', '-Command',
+    `Compress-Archive -Path '${innerDir.replace(/'/g, "''")}' -DestinationPath '${outZip.replace(/'/g, "''")}' -CompressionLevel Optimal`,
+  ], { stdio: 'inherit' })
 }
 
 function buildPackage() {
@@ -122,14 +158,7 @@ function buildPackage() {
 
     const outZip = join(outDir, `dsh-chan-pet-win-${targetArch}.zip`)
     rmSync(outZip, { force: true })
-    if (process.platform === 'win32') {
-      execFileSync('powershell.exe', [
-        '-NoProfile', '-NonInteractive', '-Command',
-        `Compress-Archive -Path '${innerDir.replace(/'/g, "''")}' -DestinationPath '${outZip.replace(/'/g, "''")}' -CompressionLevel Optimal`,
-      ], { stdio: 'inherit' })
-    } else {
-      execFileSync('zip', ['-rq', outZip, innerName], { cwd: stageRoot, stdio: 'inherit' })
-    }
+    createWindowsZip(stageRoot, innerName, innerDir, outZip)
     console.log(`Packaged ${outZip}`)
     return
   }

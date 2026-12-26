@@ -13,6 +13,7 @@ declare module 'node:child_process' {
     env?: Record<string, string | undefined>
     detached?: boolean
     windowsHide?: boolean
+    shell?: boolean
     stdio?: 'ignore' | 'inherit' | 'pipe'
   }): {
     on(event: string, callback: (...args: unknown[]) => void): void

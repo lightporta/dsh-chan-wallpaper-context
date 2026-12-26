@@ -1,11 +1,21 @@
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import pkg from './package.json' with { type: 'json' }
 
 await mkdir('dist', { recursive: true })
-const credits = await Promise.all(['schemastery', 'cosmokit'].map(async name =>
-  `@deepseek-ai/${name}\n${await readFile(`node_modules/@deepseek-ai/${name}/LICENSE`, 'utf8')}`))
+const rootReq = createRequire(import.meta.url)
+const schemaPkgPath = rootReq.resolve('@deepseek-ai/schemastery/package.json')
+const schemaReq = createRequire(schemaPkgPath)
+const cosmoPkgPath = schemaReq.resolve('@deepseek-ai/cosmokit/package.json')
+const licensePaths = [
+  ['schemastery', join(dirname(schemaPkgPath), 'LICENSE')],
+  ['cosmokit', join(dirname(cosmoPkgPath), 'LICENSE')],
+]
+const credits = await Promise.all(licensePaths.map(async ([name, file]) =>
+  `@deepseek-ai/${name}\n${await readFile(file, 'utf8')}`))
 await writeFile('dist/THIRD-PARTY.txt', credits.join('\n\n'))
 
 // DSH's package asset endpoint caches by path for a year. Only ship revisioned WebPs.
