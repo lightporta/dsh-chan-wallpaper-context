@@ -7,6 +7,22 @@ export type Refs = { [K in keyof Preferences]: Synced<Preferences[K]> }
 type Pair = Record<Scheme, string>
 export interface ThemeService {
   overrideTokens(source: string, tokens: Record<string, Pair>): Dispose
+  /** Persist and apply the host's global light/dark appearance. */
+  setTheme?(theme: 'light' | 'dark' | 'system'): void
+  getTheme?(): { preference?: string; active?: { colorScheme?: Scheme } } | undefined
+}
+export interface ThemeSyncForm {
+  getSnapshot(): {
+    status: string
+    value?: Partial<Preferences>
+    revision?: number
+    writable: boolean
+  }
+  mutate(ops: readonly { op: 'set'; path: [keyof Preferences]; value: Preferences[keyof Preferences] }[], expectedRevision?: number): Promise<boolean>
+}
+export interface ThemeSyncOptions {
+  form?: ThemeSyncForm
+  onThemeChange?(listener: () => void): Dispose
 }
 
 const colors = {
@@ -97,18 +113,54 @@ export function overrides(mode: Preferences['themeMode']): Record<string, Pair> 
   return result
 }
 
-export function installPalette(service: ThemeService, mode: Refs['themeMode']): Dispose {
+export function installPalette(service: ThemeService, mode: Refs['themeMode'], options: ThemeSyncOptions = {}): Dispose {
   let current = mode.get() ?? defaults.themeMode
-  let release = service.overrideTokens(id, overrides(current))
+  const globalSync = typeof service.setTheme === 'function'
+  // With global sync the host owns the active light/dark scheme (including
+  // native popovers, menus and portals); our token layer supplies the matching
+  // Mist/Abyss palette for whichever scheme the host actually resolved.
+  let release = service.overrideTokens(id, globalSync ? overrides('follow-host') : overrides(current))
+  const applyGlobal = (next: Preferences['themeMode']): void => {
+    if (!globalSync) return
+    if (next === 'dark' || next === 'light') {
+      if (service.getTheme?.()?.preference !== next) service.setTheme?.(next)
+    }
+  }
+  applyGlobal(current)
+  let themeOff: Dispose | undefined
+  if (globalSync && options.onThemeChange) {
+    themeOff = options.onThemeChange(() => {
+      const next = mode.get() ?? defaults.themeMode
+      if (next !== 'dark' && next !== 'light') return
+      const snapshot = service.getTheme?.()
+      if (snapshot === undefined || snapshot.preference === next) return
+      // Someone changed the DSH appearance globally (for example the native
+      // Appearance row). Adopt follow-host instead of fighting them; palette
+      // overrides already follow the host's resolved colorScheme.
+      const form = options.form
+      const state = form?.getSnapshot()
+      if (state?.status === 'ready' && state.writable && state.revision !== undefined) {
+        void form?.mutate([{ op: 'set', path: ['themeMode'], value: 'follow-host' }], state.revision).catch(() => {})
+      }
+    })
+  }
   const unsubscribe = mode.subscribe(() => {
     const next = mode.get() ?? defaults.themeMode
     if (current === next) return
+    current = next
+    if (globalSync) {
+      applyGlobal(next)
+      return
+    }
     const old = release
     release = service.overrideTokens(id, overrides(next))
-    current = next
     old() // The host only retracts a layer if it has not already been replaced.
   })
-  return () => { unsubscribe(); release() }
+  return () => {
+    unsubscribe()
+    themeOff?.()
+    release()
+  }
 }
 
 export function appearance(mode: Preferences['themeMode'], host: Scheme): Scheme {

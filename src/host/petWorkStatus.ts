@@ -133,82 +133,32 @@ function safeHostTarget(args: Record<string, unknown>): string | null {
   }
 }
 
-function describeShellCommand(rawCommand: string, seed: number): BilingualLine {
-  const firstSegment = rawCommand.trim().split(/[\r\n;&|]+/)[0]?.trim() ?? ''
-  // Strip leading env assignments or cd prefixes like `FOO=1 git status`
-  const tokens = firstSegment.split(/\s+/).filter(Boolean)
-  let idx = 0
-  while (idx < tokens.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[idx]!) || tokens[idx] === 'sudo' || tokens[idx] === 'env')) {
-    idx += 1
-  }
-  const cmdRaw = tokens[idx] ? basenameOf(tokens[idx]!).toLowerCase() : ''
-  const subRaw = tokens[idx + 1]?.toLowerCase() ?? ''
+/** Keep the actual running command readable in the pet bubble while redacting common secrets. */
+export function commandExcerpt(rawCommand: string, maxChars = 150): string {
+  let text = rawCommand
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  text = text
+    .replace(/\b(Bearer)\s+[A-Za-z0-9._~+/=-]{6,}/gi, '$1 …')
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, 'sk-…')
+    .replace(/\bgh[pousr]_[A-Za-z0-9_]{8,}\b/g, 'gh_…')
+    .replace(/\bgithub_pat_[A-Za-z0-9_]{8,}\b/g, 'github_pat_…')
+    .replace(/\b((?:api[_-]?key|access[_-]?token|token|password|passwd|secret|authorization)\s*[=:]\s*)(?:"[^"]*"|'[^']*'|[^\s;&|]+)/gi, '$1…')
+    .replace(/(--(?:token|password|passwd|api-key|secret|auth)\s+)(?:'[^']*'|"[^"]*"|\S+)/gi, '$1…')
+    .replace(/(https?:\/\/[^/\s:@]+:)[^@\s]+@/gi, '$1…@')
+  const chars = [...text]
+  if (chars.length > maxChars) text = `${chars.slice(0, maxChars - 1).join('')}…`
+  return text
+}
 
-  if (cmdRaw === 'git') {
-    const pair = `${cmdRaw} ${subRaw}`.trim()
-    const gitTable: Record<string, readonly BilingualLine[]> = {
-      'git status': [
-        { zh: '查查 git 工作区干不干净~', en: 'Checking if the git working tree is clean~' },
-        { zh: '瞅一眼现在都改了哪些文件~', en: 'Peeking at what changed in git~' },
-      ],
-      'git diff': [
-        { zh: '对比看看这次到底改了哪儿~', en: 'Reviewing the git diff line by line~' },
-      ],
-      'git log': [
-        { zh: '翻翻最近的提交历史记录~', en: 'Flipping through recent git commits~' },
-      ],
-      'git add': [
-        { zh: '把改好的代码先收进暂存区~', en: 'Staging the fresh changes into git~' },
-      ],
-      'git commit': [
-        { zh: '打个提交记一笔，代码存稳咯！', en: 'Committing changes safely to git!' },
-      ],
-      'git push': [
-        { zh: '该推上远端了吧，本鱼来推！', en: 'Pushing commits upstream—leave it to me!' },
-      ],
-      'git pull': [
-        { zh: '拉一下远端最新代码同步一下~', en: 'Pulling the latest changes from remote~' },
-      ],
-    }
-    const matched = gitTable[pair]
-    if (matched) return pickDeterministically(matched, seed)
-    return { zh: '跟 git 仓库打个交道~', en: 'Working with the git repo~' }
+function describeShellCommand(rawCommand: string, _seed: number): BilingualLine {
+  const shown = commandExcerpt(rawCommand)
+  if (!shown) return { zh: '正在终端里敲命令干活中~', en: 'Running a terminal command~' }
+  return {
+    zh: `正在工作，执行命令：${shown}`,
+    en: `Working on command: ${shown}`,
   }
-
-  if ((cmdRaw === 'npm' || cmdRaw === 'pnpm' || cmdRaw === 'yarn' || cmdRaw === 'bun' || cmdRaw === 'vitest' || cmdRaw === 'pytest') &&
-      (subRaw === 'test' || cmdRaw === 'vitest' || cmdRaw === 'pytest' || tokens.includes('--test'))) {
-    return pickDeterministically([
-      { zh: `跑一下测试（${cmdRaw}），祈祷全绿通过！`, en: `Running tests (${cmdRaw})—fingers crossed for all green!` },
-      { zh: '正在跑测试验收，本鱼盯着呢！', en: 'Running the test suite under strict whale supervision!' },
-    ], seed)
-  }
-
-  if ((cmdRaw === 'npm' || cmdRaw === 'pnpm' || cmdRaw === 'bun') && subRaw === 'run' && tokens[idx + 2]) {
-    const scriptName = tokens[idx + 2]!
-    if (/^[a-z0-9:_-]{1,18}$/i.test(scriptName)) {
-      return { zh: `跑一下 ${cmdRaw} run ${scriptName} 咯~`, en: `Running ${cmdRaw} run ${scriptName}~` }
-    }
-  }
-
-  const simpleCmds: Record<string, BilingualLine> = {
-    ls: { zh: '翻翻这个目录里都有啥宝贝~', en: 'Checking what files live in this folder~' },
-    mkdir: { zh: '新开一个文件夹腾地方咯~', en: 'Creating a fresh directory~' },
-    rm: { zh: '把不要的旧东西清理掉~', en: 'Cleaning up unneeded files~' },
-    mv: { zh: '给文件挪个新窝~', en: 'Moving files into place~' },
-    cp: { zh: '抄一份备份留着~', en: 'Copying a backup file~' },
-    curl: { zh: '敲敲接口的门，看看通不通~', en: 'Pinging the endpoint to see if it answers~' },
-    tsc: { zh: '跑一遍 TypeScript 类型检查！', en: 'Running TypeScript typecheck!' },
-    clang: { zh: '正在编译原生桌面大肥鱼！', en: 'Compiling native desktop pet code!' },
-  }
-  if (simpleCmds[cmdRaw]) return simpleCmds[cmdRaw]!
-
-  if (cmdRaw && /^[a-z0-9._-]{1,18}$/i.test(cmdRaw)) {
-    return pickDeterministically([
-      { zh: `跑一下 ${cmdRaw} 命令干点活~`, en: `Running ${cmdRaw}~` },
-      { zh: `${cmdRaw} 已经跑起来咯！`, en: `${cmdRaw} is up and running!` },
-    ], seed)
-  }
-  return { zh: '在终端里跑一条命令咯~', en: 'Running a shell command~' }
 }
 
 /** Convert a DSH `tool/call` event payload into a safe, lively fat-fish bilingual bubble. */

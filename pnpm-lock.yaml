@@ -7,10 +7,6 @@ settings:
 importers:
 
   .:
-    dependencies:
-      '@local/dsh-deepseek-context':
-        specifier: file:./packages/dsh-context
-        version: file:packages/dsh-context(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-session@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))))(@deepseek-ai/schemastery@3.20.1)
     devDependencies:
       '@deepseek-ai/schemastery':
         specifier: 3.20.1
@@ -27,63 +23,8 @@ importers:
 
 packages:
 
-  '@deepseek-ai/cordis@4.2.1':
-    resolution: {integrity: sha512-Rjk4v00CUpqyKhH9jdvK+Y8nPLQs249EiCz363d+rApBuGsPGTreV6zP3UAsS+7D2MAmwhT4S6kk20S2Pv8Irw==}
-    hasBin: true
-    peerDependencies:
-      '@deepseek-ai/cordis-plugin-include': ~1.2.1
-      '@deepseek-ai/cordis-plugin-loader': ~1.2.1
-    peerDependenciesMeta:
-      '@deepseek-ai/cordis-plugin-include':
-        optional: true
-      '@deepseek-ai/cordis-plugin-loader':
-        optional: true
-
   '@deepseek-ai/cosmokit@1.10.1':
     resolution: {integrity: sha512-Bt+qKeTm3T+07KAgycJ4CovtSOBeb3XVxqDGa6tKj/UR7qaw2qFeXvGEzdfziQ2pBNSEO21myoREMI6Yy4XyxA==}
-
-  '@deepseek-ai/dsh-brand@0.3.0-rc.4':
-    resolution: {integrity: sha512-TPzQRXGofdUdKtf3UWpmsqM9BbEyacZcqIkP+KKkN5kmtH0Rh/jYRthtISLIyT2sBSJQsSVCignjCfzYDhfivw==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.1
-
-  '@deepseek-ai/dsh-error@0.3.0-rc.4':
-    resolution: {integrity: sha512-VjkEBiRBJtbF3wwrtQX9yWndNGmUTtXbU5rI57iiJr3R8335IiP2bksAS+e2DZ3pL5+k+12nz1rvv229YL0/WQ==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.1
-
-  '@deepseek-ai/dsh-llm@0.3.0-rc.4':
-    resolution: {integrity: sha512-BC81d2puC6fQ466AG+45u+yjaaSatcA0HJUb10aqTz4a2tTfgOPnYV/Pe7KNv7YgfqgHXaSgGelrExbklnkYiA==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.1
-      '@deepseek-ai/dsh-error': 0.3.0-rc.4
-
-  '@deepseek-ai/dsh-session@0.3.0-rc.4':
-    resolution: {integrity: sha512-vlkSh3jp57+Goshcqkqu8J8aLp0PEGR2XIJr+6SRAL6lcZ6KFtG/dHHkI3PoPNSHDSkrhwm3gzWpd9qjtiQvjw==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.1
-      '@deepseek-ai/dsh-llm': 0.3.0-rc.4
-
-  '@deepseek-ai/dsh-timeout@0.3.0-rc.4':
-    resolution: {integrity: sha512-1JNE1Fu9mFh/A34aEVB6lmuPaB6KraDSOFmQl6rcRbAHmJ/xuutQBNYHNZGo34VfuxRAXz1a5RlCWocB2Wr7HQ==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.1
-
-  '@deepseek-ai/dsh-typert-protocol@0.3.0-rc.4':
-    resolution: {integrity: sha512-bbNMXqA9mxk5yEVnmjt/gm66943KQheC9js6QmxBWDVS0aFwn9qvCRiR57c6rq2fZTl/lMwofQSz/uj6wMdsvg==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.1
-      '@deepseek-ai/dsh-error': 0.3.0-rc.4
-
-  '@deepseek-ai/dsh-util-crypto@0.3.0-rc.4':
-    resolution: {integrity: sha512-XrgKfyRTXavmCk3/xBP3me50TYpjofQbNK/noIoA3jWVDGEFH9QefsFkx+8QXZoqnkU8YHNNGM9Ac95u37zmvA==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.1
-
-  '@deepseek-ai/dsh-util-values@0.3.0-rc.4':
-    resolution: {integrity: sha512-NZ8xvLNJ1uXnCmLDr+wx/M4YEgaLQTrkUw5H5r17Qni4bUVTlz8s/onM5weWk7v0SWAyDbUa6bF4EmzlPQC16Q==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.1
 
   '@deepseek-ai/schemastery@3.20.1':
     resolution: {integrity: sha512-VO/7ZNkNYFUgyZu/ncJBvBmSI6K9WIdUbPByaFxHHANPS+89XTOYBNffU3MWJv6V9ZT0LfmaQDHzW8G8zrxZOQ==}
@@ -244,24 +185,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@local/dsh-deepseek-context@file:packages/dsh-context':
-    resolution: {directory: packages/dsh-context, type: directory}
-    engines: {dsh: '>=0.2.0-rc.2 || >=0.2.1-rc.2 || >=0.2.2-rc.1 || >=0.3.0-rc.2', node: ^22.19.0 || >=24.0.0}
-    peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.4 || >=4.0.6-alpha.2 <5.0.0
-      '@deepseek-ai/dsh-client-ui-primitives': '>=0.2.0-rc.2 || >=0.2.1-rc.2 || >=0.2.2-rc.1 || >=0.3.0-rc.2'
-      '@deepseek-ai/dsh-session': '>=0.2.0-rc.2 || >=0.2.1-rc.2 || >=0.2.2-rc.1 || >=0.3.0-rc.2'
-      '@deepseek-ai/schemastery': ^3.18.2 || >=3.18.6-alpha.2 <4.0.0
-      react: ^18.3.1 || ^19.3.1
-      react-dom: ^18.3.1 || ^19.3.1
-    peerDependenciesMeta:
-      '@deepseek-ai/dsh-client-ui-primitives':
-        optional: true
-      react:
-        optional: true
-      react-dom:
-        optional: true
-
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -281,67 +204,9 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  zod@4.6.6:
-    resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
-
-  zod@4.6.7:
-    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
-
 snapshots:
 
-  '@deepseek-ai/cordis@4.2.1':
-    dependencies:
-      '@deepseek-ai/cosmokit': 1.10.1
-      '@standard-schema/spec': 1.1.0
-
   '@deepseek-ai/cosmokit@1.10.1': {}
-
-  '@deepseek-ai/dsh-brand@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1
-
-  '@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1
-
-  '@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1
-      '@deepseek-ai/dsh-brand': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      '@deepseek-ai/dsh-error': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      '@deepseek-ai/dsh-timeout': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      '@deepseek-ai/dsh-typert-protocol': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))
-      '@deepseek-ai/dsh-util-crypto': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      '@deepseek-ai/dsh-util-values': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      '@deepseek-ai/schemastery': 3.20.1
-      zod: 4.6.6
-
-  '@deepseek-ai/dsh-session@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)))':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1
-      '@deepseek-ai/dsh-brand': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      '@deepseek-ai/dsh-llm': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))
-      '@deepseek-ai/dsh-util-values': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-
-  '@deepseek-ai/dsh-timeout@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1
-
-  '@deepseek-ai/dsh-typert-protocol@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1
-      '@deepseek-ai/dsh-brand': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      '@deepseek-ai/dsh-error': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      '@deepseek-ai/dsh-util-values': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      zod: 4.6.6
-
-  '@deepseek-ai/dsh-util-crypto@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1
-
-  '@deepseek-ai/dsh-util-values@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1
 
   '@deepseek-ai/schemastery@3.20.1':
     dependencies:
@@ -426,13 +291,6 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@local/dsh-deepseek-context@file:packages/dsh-context(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-session@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))))(@deepseek-ai/schemastery@3.20.1)':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1
-      '@deepseek-ai/dsh-session': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)))
-      '@deepseek-ai/schemastery': 3.20.1
-      zod: 4.6.7
-
   '@standard-schema/spec@1.1.0': {}
 
   '@types/react@19.2.17':
@@ -471,7 +329,3 @@ snapshots:
       '@esbuild/win32-x64': 0.28.2
 
   typescript@5.8.3: {}
-
-  zod@4.6.6: {}
-
-  zod@4.6.7: {}

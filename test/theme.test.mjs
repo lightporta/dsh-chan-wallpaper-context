@@ -173,6 +173,43 @@ test('theme changes replace a single layer and unloading releases layer and subs
   assert.equal(installs, 8)
 })
 
+test('explicit theme changes switch the global host theme and external appearance changes fall back to follow-host', async () => {
+  let mode = 'light'
+  let hostPreference = 'dark'
+  let installed = null
+  const listeners = new Set()
+  let themeListener
+  const writes = []
+  const form = {
+    getSnapshot: () => ({ status: 'ready', value: { themeMode: mode }, revision: 12, writable: true }),
+    mutate: async (ops, revision) => { writes.push({ ops, revision }); return true },
+  }
+  const ref = { get: () => mode, subscribe: f => { listeners.add(f); return () => listeners.delete(f) } }
+  const service = {
+    overrideTokens(_source, colors) { installed = colors; return () => { installed = null } },
+    setTheme(id) { hostPreference = id; themeListener?.() },
+    getTheme: () => ({ preference: hostPreference, active: { colorScheme: hostPreference === 'dark' ? 'dark' : 'light' } }),
+  }
+  const dispose = installPalette(service, ref, {
+    form,
+    onThemeChange: listener => { themeListener = listener; return () => { themeListener = undefined } },
+  })
+  // Explicit plugin mode drives the real global appearance so native popovers match.
+  assert.equal(hostPreference, 'light')
+  assert.deepEqual(installed, overrides('follow-host'))
+  mode = 'dark'
+  for (const notify of listeners) notify()
+  assert.equal(hostPreference, 'dark')
+  assert.deepEqual(installed, overrides('follow-host'))
+  // A native appearance change wins; the plugin switches to follow-host instead of fighting it.
+  hostPreference = 'system'
+  themeListener?.()
+  await Promise.resolve()
+  assert.deepEqual(writes, [{ revision: 12, ops: [{ op: 'set', path: ['themeMode'], value: 'follow-host' }] }])
+  dispose()
+  assert.equal(listeners.size, 0)
+})
+
 test('English and Chinese expose the same labels, including every choice', async () => {
   const [en,zh] = await Promise.all(['en','zh'].map(async lang => JSON.parse(await readFile(`locale/${lang}.json`,'utf8')).ui))
   assert.deepEqual(Object.keys(en).sort(), Object.keys(zh).sort())

@@ -629,7 +629,14 @@ function handleLiveSessionEvent(ev) {
     liveWorkActive = false
   }, isOngoing ? Math.max(hold, 12000) : hold)
 
-  express(mood, false, hold, text)
+  if (isOngoing) {
+    // Keep the laptop-working pose and the running command visible until the
+    // next live event (tool result / approval / turn end) replaces them.
+    express(mood, false, 0, text)
+    setBubble(text, Math.max(hold, ev.phase === 'working' ? 60000 : 30000))
+  } else {
+    express(mood, false, hold, text)
+  }
 }
 
 function beginDragVisual() {

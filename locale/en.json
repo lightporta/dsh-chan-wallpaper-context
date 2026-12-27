@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-chan-wallpaper-context",
-    "description": "Your rice-loving blue whale-maid companion compatible with both DeepSeek Harness 0.3.x and 0.4.0+ (macOS / Windows / Linux): Abyss/Mist palettes, adaptive 2K Girl/Child wallpapers, a live context HUD ring, an embedded v0.101.0 restyled context inspector, and a frameless transparent desktop pet with multi-frame tail-wagging idle life, natural four-frame stepping gait, live session commentary, and built-in DSH controls on Windows & Linux."
+    "description": "Your rice-loving blue whale-maid companion compatible with both DeepSeek Harness 0.3.x and 0.4.0+ (macOS / Windows / Linux): Abyss/Mist palettes, adaptive 2K Girl/Child wallpapers, a live context HUD ring with built-in /context and /ds-context inspector, and a frameless transparent desktop pet with multi-frame tail-wagging idle life, natural four-frame stepping gait, a laptop-working pose that announces the running shell command, and built-in DSH controls on Windows & Linux."
   },
   "ui": {
     "appearance": "DeepSeek-chan & whale-maid settings",
@@ -91,6 +91,25 @@
     "hudDark": "Abyss",
     "hudLight": "Mist",
     "hudToggleFailed": "Quick switch was not saved. Try again.",
+    "contextTitle": "Context inspector",
+    "contextClose": "Close",
+    "contextWaiting": "Waiting for context telemetry from this session…",
+    "contextUsage": "Context usage",
+    "contextCache": "Cache hit",
+    "contextCost": "Estimated cost",
+    "contextRoute": "Current model",
+    "contextBreakdown": "Context breakdown",
+    "contextSystem": "System prompt",
+    "contextTools": "Tool definitions",
+    "contextUser": "User messages",
+    "contextReasoning": "Reasoning",
+    "contextAnswer": "Assistant replies",
+    "contextToolResults": "Tool results",
+    "contextFree": "Free headroom",
+    "contextCommandLabel": "Context inspector",
+    "contextCommandSection": "Context",
+    "contextCommandDesc": "Inspect this session's context usage, cache hits and breakdown",
+    "contextBuiltin": "Built into the DeepSeek-chan plugin",
     "loading": "Loading settings…",
     "unavailable": "Could not read settings. Check that the plugin is enabled, then reopen this page.",
     "readOnly": "These settings are read-only. Changes can’t be saved.",

@@ -48,12 +48,9 @@ function satisfiesGteUnion(versionStr, rangeStr) {
   })
 }
 
-test('root bundle and embedded dsh-context declare dual compatibility across DSH 0.3.x and DSH 0.4.0+', async () => {
+test('root bundle declares dual compatibility across DSH 0.3.x and DSH 0.4.0+', async () => {
   const rootPkg = JSON.parse(await readFile('package.json', 'utf8'))
-  const childPkg = JSON.parse(await readFile('packages/dsh-context/package.json', 'utf8'))
-
-  assert.equal(childPkg.name, '@local/dsh-deepseek-context')
-  assert.ok(childPkg.version.startsWith('0.101.0-'), `expected upgraded dsh-context 0.101.0, got ${childPkg.version}`)
+  assert.equal(rootPkg.dependencies?.['@local/dsh-deepseek-context'], undefined)
 
   const mustAdmit = [
     '0.3.0-rc.4',
@@ -68,10 +65,8 @@ test('root bundle and embedded dsh-context declare dual compatibility across DSH
   ]
   for (const runtime of mustAdmit) {
     assert.equal(satisfiesGteUnion(runtime, rootPkg.engines.dsh), true, `root engines.dsh rejected ${runtime}`)
-    assert.equal(satisfiesGteUnion(runtime, childPkg.engines.dsh), true, `child engines.dsh rejected ${runtime}`)
   }
   assert.equal(satisfiesGteUnion('0.3.0-rc.3', rootPkg.engines.dsh), false)
-  assert.equal(satisfiesGteUnion('0.1.9', childPkg.engines.dsh), false)
 })
 
 test('hasActiveReasoning detects live reasoning on both DSH 0.3.x legacy snapshots and DSH 0.4.0 ChatNodeStore', () => {

@@ -4,16 +4,16 @@
 
 > *「吃白饭的蓝色大肥鱼，赖在你的桌面和 DeepSeek Harness 里不走了。」*
 
-一个把 **DeepSeek-chan 护眼双主题与 2K 壁纸**、**零 Token 损耗的 Host 端上下文 HUD**、**内嵌重皮肤版 `dsh-context` 检查器**，以及致敬 DSH「养鱼」生态（[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)）的**跨平台透明桌面蓝鲸女仆（支持 macOS · Windows · Linux）**融为一体的 DeepSeek Harness 插件。
+一个把 **DeepSeek-chan 护眼双主题与 2K 壁纸**、**零 Token 损耗的 Host 端上下文 HUD 与内置上下文检查器**，以及致敬 DSH「养鱼」生态（[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)）的**跨平台透明桌面蓝鲸女仆（支持 macOS · Windows · Linux）**融为一体的 DeepSeek Harness 插件。
 
 ## 核心亮点
 
 - **Abyss（深渊）与 Mist（薄雾）护眼双主题**：全项通过 WCAG AA 对比度校验，支持「跟随 DSH / 深色 / 浅色」。
-- **工作区自适应 2K 少女/幼年壁纸**：内置四张本地 2K WebP 首页壁纸（少女/幼年 × 浅色/深色），仅铺满扣除左右侧栏后的中心工作区并按实时宽高比智能裁切/完整适配；切换浅色/深色壁纸会同步切换 App 主题，HUD 与设置面板也保持两者同步；进入活跃对话后人物自动退场，留下清爽无干扰的深海轨道背景。
+- **工作区自适应 2K 少女/幼年壁纸**：内置四张本地 2K WebP 首页壁纸（少女/幼年 × 浅色/深色），仅铺满扣除左右侧栏后的中心工作区并按实时宽高比智能裁切/完整适配；切换浅色/深色壁纸会同步切换 DSH 全局外观（「薄雾」/「深渊」），原生菜单与弹层也一起变色，HUD 与设置面板保持两者同步；进入活跃对话后人物自动退场，留下清爽无干扰的深海轨道背景。
 - **Auto 负载进化形象**：低负载闲聊（`< 40%`）显示 Q 版幼年小肥鱼；当上下文达到 `40%` 或模型正在深度推理时，平滑切换为少女形态。
-- **实时上下文占用环（HUD）与内嵌检查器**：
+- **实时上下文占用环（HUD）与内置检查器**：
   - 会话标题栏实时展示占用环（`已用 / 上限` + 百分比）、KV 缓存命中率、三档水位变色（`< 60%` 深海蓝、`60–85%` 琥珀黄、`> 85%` 或刚压缩珊瑚红）、大肥鱼双语状态吐槽文案，以及一键切换形象/主题。
-  - 点击占用环（或输入 `/context`、`/ds-context`）即可滑出鲸鱼娘配色的 `dsh-context v0.101.0` 上下文检查器（当前构成堆叠条、逐轮趋势、压缩/裁剪事件、上下文浏览器与 Fleet，原生兼容 DSH `0.3.x` 与 `0.4.0+`）。
+  - 点击占用环（或输入 `/context`、`/ds-context`）即可打开本插件内置的上下文面板（占用环、缓存命中、预估费用、当前模型与 Token 构成）。原 `dsh-context` 子插件已从本项目移出，之后可独立运行。
 - **三端全覆盖的独立透明桌面大肥鱼（macOS · Windows · Linux）**：
   - **macOS 原生双控 + Windows/Linux 全内置 DSH 控制设计**：macOS 使用超轻量原生 AppKit/WKWebView（`DSHChanPet.app`），同时保留菜单栏/右键菜单与 DSH 内置控制；**Windows 10/11** 与 **Linux**（X11 / XWayland 自适应 + 无图形界面防崩溃守卫）采用极简纯净悬浮窗，**桌宠本体仅保留双击（睡觉/唤醒，及拖拽移动位置）**，其余所有操控（动作触发、尺寸缩放、表情切换、置顶/会话联动/桌面溜达/音效开关、重置回位）**100% 内置在 DSH 的「设置 → 常规」与插件设置面板中**，不弹系统托盘、右键菜单或外部悬浮设置窗。
   - **四帧鲜活呼吸待机 + 手绘女仆鞋自然行走循环 + 全套透明状态精灵**：彻底告别静态立绘贴图感——默认待机由统一画风的四帧鲜活循环（`idle_01`–`idle_04`，鲸鱼尾轻摆、鳍耳微颤、呆毛与发卷轻晃、柔和呼吸）加两段式自然眨眼（`idle_blink_half` → `calm_blink`）驱动；桌面漫游采用完整保留蕾丝裙摆的手绘白袜玛丽珍女仆鞋四帧自然步态（`walk_01`–`walk_04`，前后脚分层明暗、脚跟落地与脚尖蹬地交替、手臂尾巴反向摆动）；并与欢呼蹦跳（`happy_01..02`）、抱云朵枕吹鼻泡酣睡（`sleepy_01..02`）、被拎起惊慌蹬腿（`drag_01..02`）、抱小电脑敲键（`working_01..02`）、捧白饭碗（`hungry`）等全套表情像素级无缝衔接。
@@ -50,7 +50,7 @@ npm run package:pet -- --platform linux --arch x64
 npm run package:pet -- --platform darwin --arch universal
 ```
 
-将本目录作为本地 bundle 安装到 DSH 插件管理器即可。在 Windows 与 Linux 上开启 `showPet` 时，Host 会优先使用随包或本机 `PATH` 中的 Electron 运行时；若尚未安装，会在后台自动拉取一份便携 Electron 到插件配置目录并唤出大肥鱼。原独立 `dsh-context` bundle 请保持停用，因为本插件已内嵌皮肤改造版子插件并接管 `/context` 与 `/ds-context`。
+将本目录作为本地 bundle 安装到 DSH 插件管理器即可。在 Windows 与 Linux 上开启 `showPet` 时，Host 会优先使用随包或本机 `PATH` 中的 Electron 运行时；若尚未安装，会在后台自动拉取一份便携 Electron 到插件配置目录并唤出大肥鱼。本插件已内置 `/context` 与 `/ds-context` 命令，不再内嵌子上下文插件包。
 
 ## 设置与快捷键
 
@@ -77,16 +77,9 @@ npm run package:pet -- --platform darwin --arch universal
 
 所有 Host 遥测（`deepseekChanHudV1`）与桌宠会话事件监听均为纯只读、有界内存设计，**绝不向大模型提示词注入任何一粒 Token**。
 
-## 同步更新内嵌上下文插件
+## 内置上下文面板
 
-内嵌源码版本锁定于 [upstream.lock.json](upstream.lock.json)，皮肤补丁位于 [patches/dsh-context/deepseek-chan.patch](patches/dsh-context/deepseek-chan.patch)：
-
-```bash
-npm run update:ds-context -- --tag latest --check
-npm run update:ds-context -- --tag v0.101.0
-```
-
-详见 [docs/DS-CONTEXT.md](docs/DS-CONTEXT.md)。
+`/context` 与 `/ds-context` 由本插件自身的合并命令处理器注册（`src/client/contextCommands.ts`）；点击 HUD 占用环也会打开同一个面板。原内嵌 `dsh-context` 子插件包已移出本仓库，之后可独立维护与运行。[PROMPTS.md](PROMPTS.md) 保留历史构建记录。
 
 ## 许可与署名
 
@@ -94,6 +87,6 @@ npm run update:ds-context -- --tag v0.101.0
 
 - **角色设定**：原鲸鱼娘「溟月」原型由 **上善无形（Shangshan）** 创作；DeepSeek 蓝鲸女仆设定由 **ZipZipPipe** 设计（[Pixiv #148186519](https://www.pixiv.net/artworks/148186519)），遵循 **CC BY-NC-SA 4.0**。
 - **养鱼生态与桌宠灵感**：三视图基础立绘与「吃白饭的蓝色大肥鱼」工作状态/甩抛/睡觉梦话玩法致敬 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（美术素材遵循社区角色 CC BY-NC-SA 4.0 条款），悬浮设置面板交互参考 [hagemi-pet-agy](https://github.com/KCFindstr/hagemi-pet-agy)。
-- **主题与上下文检查器**：UI 配色与深海轨道灵感源自 [OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)；内嵌 `dsh-context v0.98.0` 由 **bowenliang123** 开发，保留 **Apache-2.0** 许可（见 `packages/dsh-context/LICENSE`）。
+- **主题与上下文检查器**：UI 配色与深海轨道灵感源自 [OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)；上下文遥测思路受 **bowenliang123** 的 [dsh-context](https://github.com/bowenliang123/dsh-context) 启发；已移出的子插件源码不再属于本插件包。
 
 完整声明见 [NOTICE.md](NOTICE.md)。

@@ -15,13 +15,19 @@ test('toolBubbleForCall extracts safe filenames, queries, and git/test shell com
 
   const gitPush = toolBubbleForCall('execute_bash', { command: 'git push origin main' }, 0)
   assert.ok(gitPush)
-  assert.match(gitPush.zh, /推上远端/)
-  assert.match(gitPush.en, /Pushing commits/i)
+  assert.match(gitPush.zh, /执行命令：git push origin main/)
+  assert.match(gitPush.en, /Working on command: git push origin main/)
 
   const npmTest = toolBubbleForCall('run_command', { CommandLine: 'npm test' }, 0)
   assert.ok(npmTest)
-  assert.match(npmTest.zh, /测试/)
-  assert.match(npmTest.en, /Running tests/i)
+  assert.match(npmTest.zh, /执行命令：npm test/)
+  assert.match(npmTest.en, /Working on command: npm test/)
+
+  const secretCommand = toolBubbleForCall('bash', { command: 'curl -H "Authorization: Bearer sk-abc123456789" https://example.com' }, 0)
+  assert.ok(secretCommand)
+  assert.match(secretCommand.zh, /执行命令：curl /)
+  assert.ok(!secretCommand.zh.includes('sk-abc'))
+  assert.ok(!secretCommand.en.includes('sk-abc'))
 
   // Secret-bearing query strings are redacted back to safe generic copy
   const secretSearch = toolBubbleForCall('grep', { pattern: 'Authorization: Bearer sk-abc123456789' }, 0)

@@ -2,7 +2,7 @@
 
 ## License scope
 
-Original source code and documentation of `dsh-chan-wallpaper-context` are licensed under **PolyForm Noncommercial 1.0.0** (see `LICENSE`). Use, modification, and redistribution are allowed only for noncommercial purposes; commercial use is prohibited. The embedded `packages/dsh-context` child remains under **Apache-2.0**. Character artwork, sprites, and their adaptations remain under **CC BY-NC-SA 4.0**. Third-party projects referenced for inspiration keep their own licenses; no third-party code is relicensed by this notice.
+Original source code and documentation of `dsh-chan-wallpaper-context` are licensed under **PolyForm Noncommercial 1.0.0** (see `LICENSE`). Use, modification, and redistribution are allowed only for noncommercial purposes; commercial use is prohibited. Character artwork, sprites, and their adaptations remain under **CC BY-NC-SA 4.0**. Third-party projects referenced for inspiration keep their own licenses; no third-party code is relicensed by this notice.
 
 鲸鱼娘原型「溟月」：上善无形（上善） · [作者主页](https://space.bilibili.com/4456176) · [原角色说明](https://www.bilibili.com/opus/1231977657712771073)。
 
@@ -16,7 +16,7 @@ Original whale girl: Shangshan (上善无形). DeepSeek maid adaptation: ZipZipP
 
 ## Context inspector
 
-The embedded context inspector under `packages/dsh-context` is a modified vendored copy of [dsh-context v0.98.0](https://github.com/bowenliang123/dsh-context) by **bowenliang123**, licensed under **Apache-2.0**. Its original `LICENSE` and upstream source are retained; our modifications are recorded in `packages/dsh-context/NOTICE-dsh-deepseek-chan.md` and `patches/dsh-context/deepseek-chan.patch`. The fork adds the DeepSeek-chan skin, `/ds-context` alias, nested package identity and HUD integration; it does not replace upstream's data engine or attribution.
+The former embedded `dsh-context` child package (forked from [dsh-context](https://github.com/bowenliang123/dsh-context) by **bowenliang123**, Apache-2.0) has been detached from this repository and is no longer part of this bundle. Context telemetry ideas and the `/context` / `/ds-context` command entry points remain in this plugin; the detached source can be maintained and run independently.
 
 ## Companion inspiration
 

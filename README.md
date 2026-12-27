@@ -4,16 +4,16 @@
 
 > *"A rice-loving blue whale-maid who moved onto your desktop and into DeepSeek Harness—and refuses to leave."*
 
-A **DeepSeek Harness (DSH)** UI, context-telemetry, and cross-platform desktop-companion plugin combining **DeepSeek-chan** eye-friendly themes & 2K wallpapers, a zero-token host-side **Context HUD**, an embedded restyled **`dsh-context` inspector**, and a live, physics-driven **frameless transparent desktop whale-maid ("蓝色大肥鱼") for macOS, Windows, and Linux** inspired by the DSH *"养鱼"* ecosystem ([PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)).
+A **DeepSeek Harness (DSH)** UI, context-telemetry, and cross-platform desktop-companion plugin combining **DeepSeek-chan** eye-friendly themes & 2K wallpapers, a zero-token host-side **Context HUD** with a built-in context inspector, and a live, physics-driven **frameless transparent desktop whale-maid ("蓝色大肥鱼") for macOS, Windows, and Linux** inspired by the DSH *"养鱼"* ecosystem ([PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)).
 
 ## Highlights
 
 - **Abyss & Mist Daily-Coding Palettes**: WCAG AA dark (`#1B1C20`) and calm dove-blue light (`#C4CDDB`) palettes, plus **Follow DSH**.
-- **Adaptive 2K Girl & Child Wallpapers**: Four local 2K WebP Home wallpapers (`Girl` / `Child` × `Dark` / `Light`) fitted dynamically to the center workspace pane (excluding left/right sidebars), stepping aside for a clean, character-free orbital background in active chats. Choosing a light/dark wallpaper also switches the App theme to match; HUD and Settings keep both in sync.
+- **Adaptive 2K Girl & Child Wallpapers**: Four local 2K WebP Home wallpapers (`Girl` / `Child` × `Dark` / `Light`) fitted dynamically to the center workspace pane (excluding left/right sidebars), stepping aside for a clean, character-free orbital background in active chats. Choosing a light/dark wallpaper also switches the DSH global appearance (`薄雾 Mist` / `深渊 Abyss`) together, so native menus and popovers match; HUD and Settings keep both in sync.
 - **Auto Avatar Evolution**: Uses the **Child** semi-chibi whale-maid during lightweight idle sessions (`< 40%` context) and shifts smoothly to the **Girl** avatar at `>= 40%` context occupancy or during active reasoning.
-- **Live Context HUD & Embedded Inspector**:
+- **Live Context HUD & Built-in Inspector**:
   - Compact session-header ring (`used / limit` + `%`), KV cache-hit badge, pressure states (calm ocean blue `< 60%`, warm amber `60–85%`, coral alert `> 85%` or post-compaction), witty bilingual whale-maid captions, and 1-click Avatar/Theme toggles.
-  - Clicking the HUD ring (or running `/context` / `/ds-context`) opens the embedded, DeepSeek-chan-skinned `dsh-context v0.101.0` inspector (composition stacked bar, timeline, context events, browser, and Fleet, compatible with both DSH `0.3.x` and `0.4.0+`).
+  - Clicking the HUD ring (or running `/context` / `/ds-context`) opens this plugin's own built-in inspector (context usage ring, cache hits, estimated cost, current route, and token breakdown). The former child `dsh-context` package has been detached from this project and can run independently later.
 - **Cross-Platform Frameless Transparent Desktop Whale-Maid (macOS · Windows · Linux)**:
   - **Platform-Tailored Architecture (macOS Native + Windows/Linux Built-in DSH Controls)**: Ultra-light native AppKit/WKWebView binary on macOS (`DSHChanPet.app`) with both native menus and built-in DSH controls; on **Windows 10/11** and **Linux** (X11 & XWayland auto-detection + headless server guard), the transparent Electron pet keeps **only Double-Click** on the pet itself (to toggle True Sleep/Wake, plus drag repositioning), while **all other controls live directly inside DSH** (`Settings → General` and `Plugins → dsh-chan-wallpaper-context`) with zero external tray, right-click menu, or floating settings popup clutter.
   - **Unified 4-Frame Living Idle + Hand-Painted Walking Gait + 21 Transparent Sprites**: Instead of a static idle sticker, her default standing state runs a unified 4-frame living loop (`idle_01`–`idle_04` with continuous whale-tail wag, fin-ear flutter, ahoge sway, hair-curl ripple, and soft breathing) paired with a 2-stage natural blink (`idle_blink_half` → `calm_blink`). Desktop roaming uses a 4-frame hand-painted Mary-Jane shoe & ruffled-sock gait (`walk_01`–`walk_04`) preserving the full scalloped lace skirt hem, seamlessly matching `happy_01..02`, `sleepy_01..02`, `drag_01..02`, `working_01..02`, `hungry`, `surprised`, `shy`, `angry`, `thinking`, `sad`, and 360° spins.
@@ -52,7 +52,7 @@ npm run package:pet -- --platform linux --arch x64
 npm run package:pet -- --platform darwin --arch universal
 ```
 
-Install this directory as a local bundle in DSH Plugins (or via `install_bundle` with the project path). On Windows and Linux, when `showPet` is enabled inside DSH, the Host automatically launches a bundled/PATH Electron runtime—or bootstraps a cached portable Electron runtime under your user config folder on first launch. Keep the standalone `dsh-context` bundle disabled because this plugin embeds its own restyled child copy and owns `/context` & `/ds-context`.
+Install this directory as a local bundle in DSH Plugins (or via `install_bundle` with the project path). On Windows and Linux, when `showPet` is enabled inside DSH, the Host automatically launches a bundled/PATH Electron runtime—or bootstraps a cached portable Electron runtime under your user config folder on first launch. The plugin owns built-in `/context` & `/ds-context` commands and no longer embeds the child context package.
 
 ## Settings & Shortcuts
 
@@ -79,16 +79,9 @@ Open **Plugins → dsh-chan-wallpaper-context** for the full appearance card, or
 
 All host telemetry (`deepseekChanHudV1`) and pet work-status hooks are strictly read-only, bounded in memory, and inject **zero** tokens into model prompts.
 
-## Embedded Context Updates
+## Built-in Context Inspector
 
-The child source is pinned in [upstream.lock.json](upstream.lock.json) and patched cleanly via [patches/dsh-context/deepseek-chan.patch](patches/dsh-context/deepseek-chan.patch):
-
-```bash
-npm run update:ds-context -- --tag latest --check
-npm run update:ds-context -- --tag v0.101.0
-```
-
-See [docs/DS-CONTEXT.md](docs/DS-CONTEXT.md) for patch maintenance details and [PROMPTS.md](PROMPTS.md) for staged DSH self-build and fat-fish persona optimization prompts.
+`/context` and `/ds-context` are registered by this bundle via the merged command handlers in `src/client/contextCommands.ts`; clicking the HUD ring opens the same panel. The former embedded `dsh-context` child package has been moved out of this repository so it can be maintained and run independently. [PROMPTS.md](PROMPTS.md) preserves the historical build notes.
 
 ## License & Attribution
 
@@ -96,6 +89,6 @@ Original code and documentation in this repository are licensed under [PolyForm 
 
 - **Character Concept**: Original whale-girl concept (*溟月*) by 上善无形 (Shangshan); DeepSeek whale-maid adaptation by **ZipZipPipe** ([Pixiv #148186519](https://www.pixiv.net/artworks/148186519)), licensed under **CC BY-NC-SA 4.0**.
 - **Desktop Pet Ecosystem & Sprites**: Character turnaround & *"蓝色大肥鱼 / 养鱼"* interaction inspirations from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) (CC BY-NC-SA 4.0 artwork terms) and floating panel ergonomics inspired by [hagemi-pet-agy](https://github.com/KCFindstr/hagemi-pet-agy).
-- **Theme & Context Inspector**: UI palette/orbital design inspired by [OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme); embedded `dsh-context v0.98.0` by **bowenliang123** remains under **Apache-2.0** (`packages/dsh-context/LICENSE`).
+- **Theme & Context Inspector**: UI palette/orbital design inspired by [OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme) and context telemetry ideas inspired by [dsh-context](https://github.com/bowenliang123/dsh-context) by **bowenliang123**. The detached child source is no longer part of this bundle.
 
 See [NOTICE.md](NOTICE.md) for complete notices.

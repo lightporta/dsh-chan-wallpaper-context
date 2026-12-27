@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-chan-wallpaper-context",
-    "description": "吃白饭的蓝色大肥鱼，同时兼容 DeepSeek Harness 0.3.x 与 0.4.0+（macOS / Windows / Linux）：深渊/薄雾护眼双主题、2K 少女/幼年自适应壁纸、标题栏实时上下文占用环，外加一只多帧呼吸摇尾眨眼、原画交替迈步溜达、跟着会话敲代码盯 Token 余量、吃白饭与抱枕说梦话的跨平台透明蓝鲸女仆桌宠（Windows / Linux 版除双击桌宠外全部控制内置于 DSH，内嵌 v0.101.0 鲸鱼娘皮肤版上下文检查器，零提示词 Token 注入）。"
+    "description": "吃白饭的蓝色大肥鱼，同时兼容 DeepSeek Harness 0.3.x 与 0.4.0+（macOS / Windows / Linux）：深渊/薄雾护眼双主题、2K 少女/幼年自适应壁纸、标题栏实时上下文占用环与内置 /context、/ds-context 上下文检查面板，外加一只多帧呼吸摇尾眨眼、原画交替迈步溜达、跟着会话敲电脑、实时播报正在执行的命令、吃白饭与抱枕说梦话的跨平台透明蓝鲸女仆桌宠（Windows / Linux 版除双击桌宠外全部控制内置于 DSH，零提示词 Token 注入）。"
   },
   "ui": {
     "appearance": "鲸鱼娘外观与养鱼设置",
@@ -91,6 +91,25 @@
     "hudDark": "深渊",
     "hudLight": "薄雾",
     "hudToggleFailed": "快捷切换未保存，请重试。",
+    "contextTitle": "上下文洞察",
+    "contextClose": "关闭",
+    "contextWaiting": "正在等待当前会话的上下文采样…",
+    "contextUsage": "上下文占用",
+    "contextCache": "缓存命中",
+    "contextCost": "预估费用",
+    "contextRoute": "当前模型",
+    "contextBreakdown": "上下文构成",
+    "contextSystem": "系统提示",
+    "contextTools": "工具定义",
+    "contextUser": "用户消息",
+    "contextReasoning": "思考过程",
+    "contextAnswer": "回复内容",
+    "contextToolResults": "工具结果",
+    "contextFree": "剩余余量",
+    "contextCommandLabel": "上下文洞察",
+    "contextCommandSection": "上下文",
+    "contextCommandDesc": "查看当前会话的上下文占用、缓存与构成",
+    "contextBuiltin": "由大肥鱼插件内置提供",
     "loading": "正在载入设置…",
     "unavailable": "无法读取设置。请确认插件已启用，再重新打开此页。",
     "readOnly": "当前设置为只读，无法保存更改。",
