@@ -1,30 +1,36 @@
 .dsc-ctx-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: 1000;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(8, 14, 28, .46);
-  backdrop-filter: blur(4px);
+  background: var(--dsw-alias-bg-mask-1, rgba(8, 14, 28, .42));
+  backdrop-filter: blur(5px);
   font-family: var(--dsw-font-family, ui-sans-serif, system-ui, sans-serif);
   pointer-events: auto;
 }
 .dsc-ctx-card {
-  width: min(560px, 100%);
-  max-height: min(78vh, 640px);
-  overflow: auto;
-  padding: 20px 22px 22px;
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  max-height: min(82vh, 720px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
-  box-shadow: 0 24px 70px rgba(8, 16, 36, .36);
+  box-shadow: var(--dsw-shadow-lv3, 0 18px 52px rgba(8, 16, 36, .34));
+  font-size: 13px;
 }
-.dsc-ctx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.dsc-ctx-head h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 26px; }
+.dsc-ctx-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 22px 14px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.dsc-ctx-head h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; }
 .dsc-ctx-head small { display: block; margin-top: 2px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+.dsc-ctx-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 22px 22px; }
 .dsc-ctx-close {
   width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--dsw-alias-border-l2); border-radius: 9px; background: transparent;
@@ -51,7 +57,8 @@
 .dsc-ctx-value { color: var(--dsw-alias-label-secondary); text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) {
   .dsc-ctx-backdrop { padding: 12px; }
-  .dsc-ctx-card { padding: 16px; }
+  .dsc-ctx-head { padding: 14px 16px 12px; }
+  .dsc-ctx-body { padding: 14px 16px 16px; }
   .dsc-ctx-metrics { grid-template-columns: 1fr 1fr; }
   .dsc-ctx-metric.wide { grid-column: 1 / -1; }
   .dsc-ctx-row { grid-template-columns: 8px 92px minmax(46px, 1fr) 46px; }

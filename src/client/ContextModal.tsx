@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { TELEMETRY_KEY, compactTokens, displayPercent, type TelemetrySummary } from '../shared/telemetry'
 import { closeContextPanel, useContextPanel } from './contextPanel'
 import css from './context-modal.css'
@@ -21,6 +22,36 @@ const ROWS: readonly [RowKey, string, string][] = [
   ['freeHeadroom', 'contextFree', '#9aa9bf'],
 ]
 
+interface Dock {
+  left: number
+  right: number
+  frame: HTMLElement | null
+}
+
+const LEADING_PX_TRACK = /^(\d+(?:\.\d+)?)px/
+const CENTRE_MIN_TRACK = /^\s*minmax\(\s*([\d.]+)(?:px)?\s*,/
+const TRAILING_PX_TRACK = /(\d+(?:\.\d+)?)px\)?$/
+
+/** Match the old context modal: dock the backdrop to the centre conversation pane, excluding both sidebars. */
+function measureDock(start: HTMLElement | null): Dock {
+  try {
+    for (let el = start?.parentElement ?? null; el !== null; el = el.parentElement) {
+      const template = el.style.gridTemplateColumns
+      if (template === '') continue
+      const trimmed = template.trim()
+      const lead = LEADING_PX_TRACK.exec(trimmed)
+      if (lead === null) return { left: 0, right: 0, frame: null }
+      const trail = TRAILING_PX_TRACK.exec(trimmed)
+      if (trail === null || trail.index === 0) return { left: Number(lead[1]), right: 0, frame: el }
+      const centreMin = CENTRE_MIN_TRACK.exec(trimmed.slice(lead[0].length))
+      const bound = Number(trail[1])
+      const centreFloor = centreMin === null ? 0 : Number(centreMin[1])
+      return { left: Number(lead[1]), right: Math.min(bound, Math.max(0, window.innerWidth - Number(lead[1]) - centreFloor)), frame: el }
+    }
+  } catch {}
+  return { left: 0, right: 0, frame: null }
+}
+
 function formatCost(summary: TelemetrySummary): string {
   if (summary.estimatedCost === null || !Number.isFinite(summary.estimatedCost)) return '—'
   const currency = summary.costCurrency === 'USD' ? '$' : ''
@@ -29,6 +60,8 @@ function formatCost(summary: TelemetrySummary): string {
 
 export function ContextModal({ sessionId = '', useProjection, t }: ContextModalProps) {
   const open = useContextPanel(sessionId)
+  const surfaceRef = React.useRef<HTMLSpanElement | null>(null)
+  const [dock, setDock] = React.useState({ left: 0, right: 0 })
   const summary = typeof useProjection === 'function'
     ? useProjection<TelemetrySummary>(TELEMETRY_KEY)
     : undefined
@@ -44,7 +77,35 @@ export function ContextModal({ sessionId = '', useProjection, t }: ContextModalP
     return () => window.removeEventListener('keydown', onKey)
   }, [open, sessionId])
 
-  if (!open) return null
+  React.useLayoutEffect(() => {
+    const surface = surfaceRef.current
+    const update = (): Dock => {
+      const next = measureDock(surface)
+      setDock({ left: next.left, right: next.right })
+      return next
+    }
+    const first = update()
+    let observer: MutationObserver | undefined
+    const observeFrame = (frame: HTMLElement | null): void => {
+      observer?.disconnect()
+      observer = undefined
+      if (frame !== null) {
+        observer = new MutationObserver(update)
+        observer.observe(frame, { attributes: true, attributeFilter: ['style', 'class'] })
+      }
+    }
+    observeFrame(first.frame)
+    // The grid frame can appear one paint after the overlay mounts.
+    const retry = window.setTimeout(() => observeFrame(update().frame), 120)
+    window.addEventListener('resize', update)
+    return () => {
+      window.clearTimeout(retry)
+      window.removeEventListener('resize', update)
+      observer?.disconnect()
+    }
+  }, [])
+
+  if (!open) return <span ref={surfaceRef} hidden />
   const close = (): void => closeContextPanel(sessionId)
   const used = summary?.usedTokens ?? null
   const limit = summary?.contextLimit ?? null
@@ -52,8 +113,7 @@ export function ContextModal({ sessionId = '', useProjection, t }: ContextModalP
   const rows = summary ? ROWS.map(([key, label, color]) => ({ key, label, color, value: summary.categories[key] })) : []
   const total = rows.reduce((sum, row) => sum + (row.value ?? 0), 0)
 
-  return <div className="dsc-ctx-backdrop" onClick={close}>
-    <style>{css}</style>
+  const modal = <div className="dsc-ctx-backdrop" style={{ left: dock.left, right: dock.right }} onClick={close}>
     <div className="dsc-ctx-card" role="dialog" aria-modal="true" aria-label={t('contextTitle')} onClick={event => event.stopPropagation()}>
       <header className="dsc-ctx-head">
         <div>
@@ -62,6 +122,7 @@ export function ContextModal({ sessionId = '', useProjection, t }: ContextModalP
         </div>
         <button type="button" className="dsc-ctx-close" aria-label={t('contextClose')} title={t('contextClose')} onClick={close}>×</button>
       </header>
+      <div className="dsc-ctx-body">
       {!summary ? <p className="dsc-ctx-empty">{t('contextWaiting')}</p> : <>
         <section className="dsc-ctx-metrics">
           <div className="dsc-ctx-metric wide">
@@ -96,6 +157,12 @@ export function ContextModal({ sessionId = '', useProjection, t }: ContextModalP
           })}
         </section>
       </>}
+      </div>
     </div>
   </div>
+  return <>
+    <span ref={surfaceRef} hidden />
+    <style>{css}</style>
+    {typeof document !== 'undefined' ? createPortal(modal, document.body) : modal}
+  </>
 }
