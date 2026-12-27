@@ -7,6 +7,22 @@ export type Refs = { [K in keyof Preferences]: Synced<Preferences[K]> }
 type Pair = Record<Scheme, string>
 export interface ThemeService {
   overrideTokens(source: string, tokens: Record<string, Pair>): Dispose
+  /** Persist and apply the host's global light/dark appearance. */
+  setTheme?(theme: 'light' | 'dark' | 'system'): void
+  getTheme?(): { preference?: string; active?: { colorScheme?: Scheme } } | undefined
+}
+export interface ThemeSyncForm {
+  getSnapshot(): {
+    status: string
+    value?: Partial<Preferences>
+    revision?: number
+    writable: boolean
+  }
+  mutate(ops: readonly { op: 'set'; path: [keyof Preferences]; value: Preferences[keyof Preferences] }[], expectedRevision?: number): Promise<boolean>
+}
+export interface ThemeSyncOptions {
+  form?: ThemeSyncForm
+  onThemeChange?(listener: () => void): Dispose
 }
 
 const colors = {
@@ -97,18 +113,94 @@ export function overrides(mode: Preferences['themeMode']): Record<string, Pair> 
   return result
 }
 
-export function installPalette(service: ThemeService, mode: Refs['themeMode']): Dispose {
+export function installPalette(service: ThemeService, mode: Refs['themeMode'], options: ThemeSyncOptions = {}): Dispose {
   let current = mode.get() ?? defaults.themeMode
-  let release = service.overrideTokens(id, overrides(current))
+  const globalSync = typeof service.setTheme === 'function'
+  let applyingGlobal = false
+  let adoptedFromExternal = false
+  const initialPref = service.getTheme?.()?.preference
+  let savedHostPref: 'light' | 'dark' | 'system' | null =
+    initialPref === 'light' || initialPref === 'dark' || initialPref === 'system' ? initialPref : null
+
+  // With global sync the host owns the active light/dark scheme (including
+  // native popovers, menus and portals); our token layer supplies the matching
+  // Mist/Abyss palette for whichever scheme the host actually resolved.
+  let release = service.overrideTokens(id, globalSync ? overrides('follow-host') : overrides(current))
+  const applyGlobal = (next: Preferences['themeMode']): void => {
+    if (!globalSync) return
+    if (next === 'dark' || next === 'light') {
+      const hostPref = service.getTheme?.()?.preference
+      if (savedHostPref === null && (hostPref === 'light' || hostPref === 'dark' || hostPref === 'system')) {
+        savedHostPref = hostPref
+      }
+      if (hostPref !== next) {
+        applyingGlobal = true
+        try {
+          service.setTheme?.(next)
+        } finally {
+          applyingGlobal = false
+        }
+      }
+      return
+    }
+    if (next === 'follow-host' && !adoptedFromExternal && savedHostPref === 'system') {
+      if (service.getTheme?.()?.preference !== 'system') {
+        applyingGlobal = true
+        try {
+          service.setTheme?.('system')
+        } finally {
+          applyingGlobal = false
+        }
+      }
+    }
+  }
+  applyGlobal(current)
+  let themeOff: Dispose | undefined
+  if (globalSync && options.onThemeChange) {
+    themeOff = options.onThemeChange(() => {
+      if (applyingGlobal) return
+      const form = options.form
+      const state = form?.getSnapshot()
+      const effectiveMode = state?.value?.themeMode ?? mode.get() ?? defaults.themeMode
+      if (effectiveMode !== 'dark' && effectiveMode !== 'light') return
+      const snapshot = service.getTheme?.()
+      if (snapshot === undefined || snapshot.preference === effectiveMode) return
+      if (snapshot.preference === 'light' || snapshot.preference === 'dark' || snapshot.preference === 'system') {
+        savedHostPref = snapshot.preference
+      }
+      // Someone changed the DSH appearance globally (for example the native
+      // Appearance row). Adopt follow-host (and follow-theme for wallpaper)
+      // instead of fighting them so both UI and Home wallpaper stay in sync.
+      if (state?.status === 'ready' && state.writable && state.revision !== undefined) {
+        adoptedFromExternal = true
+        const ops: { op: 'set'; path: [keyof Preferences]; value: Preferences[keyof Preferences] }[] = [
+          { op: 'set', path: ['themeMode'], value: 'follow-host' },
+        ]
+        if (state.value?.wallpaperScheme && state.value.wallpaperScheme !== 'follow-theme') {
+          ops.push({ op: 'set', path: ['wallpaperScheme'], value: 'follow-theme' })
+        }
+        void form?.mutate(ops, state.revision).catch(() => {})
+      }
+    })
+  }
   const unsubscribe = mode.subscribe(() => {
     const next = mode.get() ?? defaults.themeMode
     if (current === next) return
+    current = next
+    if (globalSync) {
+      applyGlobal(next)
+      adoptedFromExternal = false
+      return
+    }
     const old = release
     release = service.overrideTokens(id, overrides(next))
-    current = next
     old() // The host only retracts a layer if it has not already been replaced.
   })
-  return () => { unsubscribe(); release() }
+  return () => {
+    unsubscribe()
+    themeOff?.()
+    release()
+  }
 }
 
 export function appearance(mode: Preferences['themeMode'], host: Scheme): Scheme {
@@ -116,7 +208,10 @@ export function appearance(mode: Preferences['themeMode'], host: Scheme): Scheme
 }
 
 export function wallpaperTone(choice: Preferences['wallpaperScheme'], theme: Scheme): Scheme {
-  return choice === 'follow-theme' ? theme : choice
+  // Wallpaper and App appearance are a single visual theme. Legacy configs may
+  // still contain a mismatched explicit tone; always render the effective App
+  // theme until the next atomic selection updates both fields together.
+  return theme
 }
 
 export function backgroundKey(avatar: Preferences['avatarMode'], scheme: Scheme) {

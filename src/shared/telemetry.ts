@@ -92,3 +92,39 @@ export function compactTokens(value: number): string {
 function trimZero(value: string): string {
   return value.endsWith('.0') ? value.slice(0, -2) : value
 }
+
+/**
+ * Dual-compatible active-reasoning detector across DSH 0.3.x and DSH 0.4.0+:
+ * - DSH 0.3.x exposes `snapshot.legacy.partial.blocks`
+ * - DSH 0.4.0+ removed `snapshot.legacy` and exposes `snapshot.nodes` (`assistant-step` with `data.status === 'running'`)
+ */
+export function hasActiveReasoning(snapshot: any): boolean {
+  if (!snapshot || typeof snapshot !== 'object') return false
+  if (snapshot.legacy?.partial?.blocks?.some((block: any) => block?.kind === 'reasoning') === true) {
+    return true
+  }
+  const nodes = snapshot.nodes
+  if (!nodes || typeof nodes !== 'object') return false
+  if (Array.isArray(snapshot.order) && typeof nodes.get === 'function') {
+    for (let i = snapshot.order.length - 1; i >= Math.max(0, snapshot.order.length - 12); i -= 1) {
+      const node = nodes.get(snapshot.order[i])
+      if (node?.kind === 'assistant-step' && node?.data?.status === 'running') {
+        if (Array.isArray(node.data.blocks) && node.data.blocks.some((b: any) => b?.kind === 'reasoning')) {
+          return true
+        }
+      }
+    }
+    return false
+  }
+  if (typeof nodes.values === 'function') {
+    const list = nodes.values()
+    if (Array.isArray(list)) {
+      return list.some((node: any) =>
+        node?.kind === 'assistant-step'
+        && node?.data?.status === 'running'
+        && Array.isArray(node.data.blocks)
+        && node.data.blocks.some((b: any) => b?.kind === 'reasoning'))
+    }
+  }
+  return false
+}

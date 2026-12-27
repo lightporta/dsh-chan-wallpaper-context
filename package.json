@@ -1,13 +1,13 @@
 {
   "name": "dsh-chan-wallpaper-context",
-  "version": "0.10.0",
-  "description": "DeepSeek-chan: themes, wallpapers, a real transparent desktop whale-maid pet, live context HUD and an embedded restyled context inspector.",
+  "version": "0.13.1",
+  "description": "吃白饭的蓝色大肥鱼 × DeepSeek-chan（兼容 DSH 0.3.x 与 0.4.0+，支持 macOS / Windows / Linux）：Abyss/Mist 双主题、2K 少女/幼年自适应壁纸、零 Token 上下文 HUD 与内置 /context、/ds-context 检查面板、多帧鲜活呼吸摇尾待机与原画四帧迈步的跨平台透明桌面小鲸鱼（Windows / Linux 版除双击外全控制内置于 DSH）。",
   "license": "PolyForm-Noncommercial-1.0.0",
   "icon": "./icon.png",
   "private": true,
   "type": "module",
   "engines": {
-    "dsh": "^0.3.0-rc.4"
+    "dsh": ">=0.3.0-rc.4 || >=0.4.0-alpha.1 || >=0.4.0-rc.1"
   },
   "exports": {
     ".": "./dist/host.js",
@@ -27,13 +27,8 @@
     "desktop-pet",
     "assets/deepseek-chan-sheet.png",
     "scripts/prepare-pet-art.py",
-    "packages/dsh-context/lib",
-    "packages/dsh-context/package.json",
-    "packages/dsh-context/LICENSE",
-    "packages/dsh-context/NOTICE-dsh-deepseek-chan.md",
-    "packages/dsh-context/cordis.patch.yml",
-    "packages/dsh-context/icon.svg",
-    "packages/dsh-context/locale/*.json"
+    "scripts/prepare-walk-frames.py",
+    "scripts/package-desktop-pet.mjs"
   ],
   "dsh": {
     "bundle": {
@@ -42,6 +37,7 @@
     "client": {
       "platform": "web",
       "inject": [
+        "@deepseek-ai/dsh-client-connection",
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-responsive",
@@ -49,16 +45,19 @@
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.3.0-rc.4+": "compatible",
+        "0.4.0-rc.1+": "compatible"
+      }
     }
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "node --test test/*.test.mjs",
-    "update:ds-context": "node scripts/update-ds-context.mjs"
-  },
-  "dependencies": {
-    "@local/dsh-deepseek-context": "file:./packages/dsh-context"
+    "test": "node --test test/bundle.test.mjs test/cross-platform-pet.test.mjs test/dsh-040-compat.test.mjs test/fold.test.mjs test/pet-walk.test.mjs test/pet-work-status.test.mjs test/theme.test.mjs test/thresholds.test.mjs",
+    "package:pet": "node scripts/package-desktop-pet.mjs"
   },
   "devDependencies": {
     "@deepseek-ai/schemastery": "3.20.1",

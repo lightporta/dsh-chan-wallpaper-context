@@ -2,6 +2,3 @@
     - id: dsh-chan-wallpaper-context
       name: dsh-chan-wallpaper-context
       config: {}
-    - id: dsh-deepseek-context
-      name: '@local/dsh-deepseek-context'
-      config: {}
