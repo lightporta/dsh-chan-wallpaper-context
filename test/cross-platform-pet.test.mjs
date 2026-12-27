@@ -129,3 +129,19 @@ test('Windows and Linux use built-in DSH controls (except double-click), while m
   assert.ok(petRow.includes('/flags?'))
   assert.ok(!packager.slice(packager.indexOf('const PET_ELECTRON_FILES'), packager.indexOf('function installLocalElectronDist')).includes('settings.html'))
 })
+
+test('bundled macOS DSHChanPet.app ships a valid universal (x86_64 + arm64) Mach-O binary and Info.plist', async () => {
+  const bin = await readFile('desktop-pet/DSHChanPet.app/Contents/MacOS/dsh-chan-pet')
+  assert.equal(bin.readUInt32BE(0), 0xcafebabe, 'expected universal Mach-O fat magic 0xcafebabe')
+  const nfat = bin.readUInt32BE(4)
+  assert.ok(nfat >= 2, `expected at least 2 architectures, got ${nfat}`)
+  const cpuTypes = new Set()
+  for (let i = 0; i < nfat; i++) cpuTypes.add(bin.readUInt32BE(8 + i * 20))
+  assert.ok(cpuTypes.has(0x01000007), 'missing x86_64 Mach-O slice')
+  assert.ok(cpuTypes.has(0x0100000c), 'missing arm64 Mach-O slice')
+
+  const plist = await readFile('desktop-pet/DSHChanPet.app/Contents/Info.plist', 'utf8')
+  assert.ok(plist.includes('com.lightporta.dsh-chan-pet'))
+  const codeRes = await readFile('desktop-pet/DSHChanPet.app/Contents/_CodeSignature/CodeResources', 'utf8')
+  assert.ok(codeRes.includes('<plist'))
+})

@@ -110,6 +110,24 @@ function buildPackage() {
       })
     }
     cpSync(join(ROOT, 'desktop-pet', 'DSHChanPet.app'), join(innerDir, 'DSHChanPet.app'), { recursive: true })
+    const macBin = join(innerDir, 'DSHChanPet.app', 'Contents', 'MacOS', 'dsh-chan-pet')
+    if (!existsSync(macBin)) {
+      throw new Error(`Missing prebuilt macOS binary at ${macBin}`)
+    }
+    chmodSync(macBin, 0o755)
+    if (targetArch === 'universal') {
+      const hdr = readFileSync(macBin).subarray(0, 64)
+      const magic = hdr.readUInt32BE(0)
+      const nfat = hdr.readUInt32BE(4)
+      if (magic !== 0xcafebabe || nfat < 2) {
+        throw new Error(`Expected universal Mach-O binary (0xcafebabe), got 0x${magic.toString(16)} (slices=${nfat})`)
+      }
+      const cpuTypes = new Set()
+      for (let i = 0; i < nfat; i++) cpuTypes.add(hdr.readUInt32BE(8 + i * 20))
+      if (!cpuTypes.has(0x01000007) || !cpuTypes.has(0x0100000c)) {
+        throw new Error('Universal Mach-O binary is missing x86_64 or arm64 slice')
+      }
+    }
     for (const item of ['index.html', 'pet.css', 'pet.js', 'bridge.js', 'settings.html', 'settings.css', 'settings.js', 'assets']) {
       cpSync(join(ROOT, 'desktop-pet', item), join(innerDir, item), { recursive: true })
     }
@@ -125,7 +143,7 @@ function buildPackage() {
     if (process.platform === 'darwin') {
       execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', innerDir, outZip], { stdio: 'inherit' })
     } else {
-      execFileSync('zip', ['-rq', outZip, innerName], { cwd: stageRoot, stdio: 'inherit' })
+      execFileSync('zip', ['-rqy', outZip, innerName], { cwd: stageRoot, stdio: 'inherit' })
     }
     console.log(`Packaged ${outZip}`)
     return
