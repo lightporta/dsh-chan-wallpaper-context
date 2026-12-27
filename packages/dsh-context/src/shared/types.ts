@@ -1,8 +1,8 @@
-import type { ActivityState } from '../host/activity'
-import type { HeadersState } from '../host/headers'
-import type { TimelineState } from '../host/foldState'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-session-projection/types'
+import type {ActivityState} from '../host/activity'
+import type {TimelineState} from '../host/foldState'
+import type {HeadersState} from '../host/headers'
 
 declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionMap {
@@ -78,9 +78,7 @@ export interface ContextActivity {
   days: Record<string, ActivityDay>
 }
 
-export const TOKEN_PART_KEYS = [
-  'system', 'tools', 'user', 'inject', 'skill', 'toolCalls', 'thinking', 'answers', 'unattributed',
-] as const
+export const TOKEN_PART_KEYS = ['system', 'tools', 'user', 'inject', 'skill', 'toolCalls', 'thinking', 'answers', 'unattributed'] as const
 
 export type TokenPartKey = (typeof TOKEN_PART_KEYS)[number]
 
@@ -91,6 +89,15 @@ export interface SkillInfo {
   description: string
   path?: string
   source?: string
+  whenToUse?: string
+  provider?: string
+  modelInvocable?: boolean
+  userInvocable?: boolean
+}
+
+export interface SkillCatalogEntry {
+  name: string
+  description: string
 }
 
 export interface FleetDescriptor {
@@ -135,7 +142,7 @@ export interface FleetDelegation {
 export interface FleetDetail {
   descriptor?: FleetDescriptor
   initialPrompt?: string
-  lastReply?: { time: number; text: string }
+  lastReply?: {time: number; text: string}
   roster?: FleetMemberInfo[]
   delegations?: FleetDelegation[]
   messages: FleetMessage[]
@@ -234,12 +241,23 @@ export interface SurfaceNodeWindow {
   archiveFloor?: number
 }
 
+export interface CompactReservePolicy {
+  thresholdRatio: number
+  headroomTokens: number
+  deductOutput: boolean
+  retainGuardTailOnly: boolean
+  retainTail: boolean
+  maxTokens: number
+  minSummaryTokens: number
+  summaryProviderSet: boolean
+  retainRatio?: number
+  retainTokens?: number
+  autoEnabled?: boolean
+}
+
 export interface Snapshot extends SurfaceNodeWindow {
   ok: boolean
-  unsupported?: {
-    current: string
-    minimum: string
-  }
+  unsupported?: {current: string; minimum: string}
   model?: string
   provider?: string
   reasoningEffort?: string
@@ -263,6 +281,9 @@ export interface Snapshot extends SurfaceNodeWindow {
   generatedAnswerTokens?: number
   generatedCallTokens?: number
   toolCalls?: number
+  ptcRuns?: number
+  ptcInnerCalls?: number
+  ptcIncomplete?: boolean
   toolTally?: Record<string, number>
   programTally?: Record<string, number>
   skillNames?: string[]
@@ -287,6 +308,7 @@ export interface Snapshot extends SurfaceNodeWindow {
   commandStats?: CommandStats
   spans?: TimingSpan[]
   costRead?: SessionCostRead
+  reservePolicy?: CompactReservePolicy
 }
 
 export interface CostPriceRate {
@@ -301,6 +323,8 @@ export type CostConfidence = 'high' | 'medium' | 'low'
 export interface CostPriceFace {
   provider: string
   model: string
+  priceProvider?: string
+  priceModel?: string
   rate: CostPriceRate
   via: string
   confidence: CostConfidence
@@ -336,9 +360,16 @@ export interface ContextTimelineDetail extends SurfaceNodeWindow {
   spans?: TimingSpan[]
 }
 
+export interface PanelBlock {
+  key: string
+  color: string
+  value: number
+}
+
 export interface RecentFacts {
   requests: RequestRecord[]
   events: ContextEventRecord[]
+  blocks?: Record<number, PanelBlock[]>
 }
 
 export type CommandStatus = 'running' | 'completed' | 'failed' | 'killed'
@@ -400,7 +431,7 @@ export interface FileOpRecord {
   removed: number
   detail?: string
   hits?: number
-  read?: { start: number; count: number } | { count: number; est: true }
+  read?: {start: number; count: number} | {count: number; est: true}
   parent?: number
   program?: string
   pattern?: true
@@ -446,13 +477,11 @@ export interface ToolTimingTotals {
   ms: number
 }
 
-export const TIMING_OPTIONAL_KEYS = [
-  'reasoningMs', 'reasoningBlocks', 'textMs', 'textBlocks', 'toolArgMs', 'toolArgBlocks', 'speedTokens', 'speedMs', 'idleMs',
-] as const
+export const TIMING_OPTIONAL_KEYS = ['reasoningMs', 'reasoningBlocks', 'textMs', 'textBlocks', 'toolArgMs', 'toolArgBlocks', 'speedTokens', 'speedMs', 'idleMs'] as const
 
 export type TimingOptionalKey = (typeof TIMING_OPTIONAL_KEYS)[number]
 
-type TimingOptionalFigures = { [K in TimingOptionalKey]?: number }
+type TimingOptionalFigures = {[K in TimingOptionalKey]?: number}
 
 export type TimingTotals = TimingOptionalFigures & {
   wallMs: number
@@ -465,7 +494,7 @@ export type TimingTotals = TimingOptionalFigures & {
   tools: Record<string, ToolTimingTotals>
 }
 
-export type TimingDay = Omit<TimingTotals, 'tools' | 'toolBusyMs'> & { toolBusyMs: number }
+export type TimingDay = Omit<TimingTotals, 'tools' | 'toolBusyMs'> & {toolBusyMs: number}
 
 export interface CostModelUsage {
   peak?: CostBucketTotals
@@ -473,7 +502,7 @@ export interface CostModelUsage {
 }
 
 export interface SessionCostUsage {
-  [provider: string]: { [model: string]: CostModelUsage }
+  [provider: string]: {[model: string]: CostModelUsage}
 }
 
 export interface SurfaceNode {
@@ -492,6 +521,9 @@ export interface SurfaceNode {
   tool?: string
   err?: boolean
   skill?: string
+  catalog?: SkillCatalogEntry[]
+  catalogUpdate?: boolean
+  catalogIncomplete?: boolean
   calls?: string[]
   agent?: string
 }
@@ -525,13 +557,31 @@ export interface ContextEventRecord {
   seq: number
   ord?: number
   time: number
-  kind: 'compaction' | 'prune' | 'inject' | 'model' | 'mode' | 'agent'
-    | 'goal-create' | 'goal-complete' | 'todo-add' | 'todo-done' | 'ask'
-    | 'team-task-create' | 'team-task-complete' | 'cua'
+  kind:
+    | 'compaction'
+    | 'prune'
+    | 'inject'
+    | 'model'
+    | 'mode'
+    | 'agent'
+    | 'goal-create'
+    | 'goal-complete'
+    | 'todo-add'
+    | 'todo-done'
+    | 'ask'
+    | 'team-task-create'
+    | 'team-task-complete'
+    | 'cua'
+    | 'timeline-task-done'
+    | 'timeline-task-blocked'
+    | 'timeline-task-add'
+    | 'timeline-tree-create'
   form?: string
   tokens?: number
   grossTokens?: number
   count?: number
+  progressFrom?: number
+  progressTo?: number
   sub?: string
   name?: string
   agent?: string
@@ -566,12 +616,8 @@ export interface ContextHeaders {
 
 export interface HeaderEpochContent {
   system?: string
-  systemBlocks?: Array<{ text: string }>
-  tools: Array<{
-    name: string
-    description?: string
-    schema?: unknown
-  }>
+  systemBlocks?: Array<{text: string}>
+  tools: Array<{name: string; description?: string; schema?: unknown}>
 }
 
 export interface PlatformBalanceEntry {
@@ -619,12 +665,12 @@ export type OverviewSort = 'recent' | 'tokens' | 'context'
 
 export type OverviewTallyField = 'skills' | 'tools' | 'cmds'
 
-export type OverviewRange = 'today' | '7d' | '30d' | { start: number; end: number }
+export type OverviewRange = 'today' | '7d' | '30d' | {start: number; end: number}
 
 export interface OverviewScope {
   range?: OverviewRange
   day?: string | null
-  calendar?: { from: string; to: string }
+  calendar?: {from: string; to: string}
   coverage?: OverviewCoverage
   group?: string | null
   query?: string
@@ -786,8 +832,7 @@ export interface OverviewProjectsValue {
   projects: OverviewProjectStat[]
 }
 
-export type OverviewValue = OverviewUnchanged | OverviewSummaryValue | OverviewDaysValue | OverviewPageValue
-  | OverviewTallyValue | OverviewProjectsValue
+export type OverviewValue = OverviewUnchanged | OverviewSummaryValue | OverviewDaysValue | OverviewPageValue | OverviewTallyValue | OverviewProjectsValue
 
 export const HISTORY_PARTS = ['requests', 'events', 'milestones', 'nodes', 'archive', 'files', 'spans'] as const
 

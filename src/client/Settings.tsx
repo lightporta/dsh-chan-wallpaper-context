@@ -3,6 +3,7 @@ import type { Preferences, Scheme } from '../types'
 import { avatarModes, defaults, themeModes, wallpaperSchemes } from '../types'
 import { appearance, wallpaper, wallpaperTone } from './theme'
 import { commitChanges, syncAppearanceDraft, type SettingsForm } from './preferences'
+import { PetRow } from './PetRow'
 import css from './settings.css'
 
 type Field = keyof Preferences
@@ -146,6 +147,7 @@ export function Settings({ form, t, useTheme }: SettingsProps) {
             onChange={event => edit({ [field]: event.currentTarget.checked })} />
         </label>
       ))}
+      <PetRow form={form} t={t} useTheme={useTheme} defaultExpanded />
       <div className="dsc-actions">
         <div className="dsc-feedback">
           {error && <span role="alert">{t(error)}</span>}

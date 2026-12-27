@@ -1,5 +1,5 @@
-import { type CommsRow, type SettledVariant } from './fleetDetail'
-import type { ViewKit } from './viewkit'
+import {type CommsRow, type SettledVariant} from './fleetDetail'
+import type {ViewKit} from './viewkit'
 
 export const NAME_PARTY_PREFIX = '@name:'
 export const UNKNOWN_PARTY = '@unknown'
@@ -69,7 +69,10 @@ export function initialsOf(name: string): string {
   if (trimmed === '') return '?'
   const chars = Array.from(trimmed)
   if (/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(chars[0]))
-    return chars.filter(char => !/\s/.test(char)).slice(0, 2).join('')
+    return chars
+      .filter(char => !/\s/.test(char))
+      .slice(0, 2)
+      .join('')
   const words = trimmed.split(/[\s._-]+/).filter(word => word !== '')
   if (words.length >= 2) {
     const a = Array.from(words[0])[0]
@@ -90,19 +93,18 @@ interface AvatarLabel {
 
 export function avatarLabelOf(label: string): AvatarLabel {
   const glyphs = Array.from(label)
-  if (glyphs.length <= AVATAR_LINE_MAX)
-    return { lines: [label], condensed: glyphs.length === AVATAR_LINE_MAX }
+  if (glyphs.length <= AVATAR_LINE_MAX) return {lines: [label], condensed: glyphs.length === AVATAR_LINE_MAX}
   const parts = /^(\D+)(\d+)$/.exec(label)
-  if (parts !== null) return { lines: [parts[1], parts[2]], condensed: false }
+  if (parts !== null) return {lines: [parts[1], parts[2]], condensed: false}
   const breakAt = Math.ceil(glyphs.length / 2)
-  return { lines: [glyphs.slice(0, breakAt).join(''), glyphs.slice(breakAt).join('')], condensed: false }
+  return {lines: [glyphs.slice(0, breakAt).join(''), glyphs.slice(breakAt).join('')], condensed: false}
 }
 
 export function avatarNameOf(name: string, role: CommsRole, t: ViewKit['t']): string {
   return role === 'lead' ? t('fleet.role.lead') : name
 }
 
-export function avatarLabelsOf(entries: Iterable<{ id: string; name: string }>): ReadonlyMap<string, string> {
+export function avatarLabelsOf(entries: Iterable<{id: string; name: string}>): ReadonlyMap<string, string> {
   const groups = new Map<string, string[]>()
   for (const entry of entries) {
     const base = initialsOf(entry.name)

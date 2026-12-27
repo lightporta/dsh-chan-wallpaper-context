@@ -1,6 +1,6 @@
-import type { RequestRecord } from '../shared/types'
-import { plausibleTpsOf } from '../shared/tps'
-import { cacheHitRate, isBilledInput } from './format'
+import {plausibleTpsOf} from '../shared/tps'
+import type {RequestRecord} from '../shared/types'
+import {cacheHitRate, isBilledInput} from './format'
 
 export type TimelineMetric = 'duration' | 'tps' | 'cache'
 
@@ -10,10 +10,10 @@ export function metricOfChoice(choice: string): TimelineMetric | null {
   return TIMELINE_METRICS.find(metric => metric === choice) ?? null
 }
 
-export const METRIC_TEXT: Record<TimelineMetric, { label: string; tip: string; axis: string }> = {
-  duration: { label: 'timeline.duration', tip: 'timeline.durationTip', axis: 'timeline.duration' },
-  tps: { label: 'timeline.tps', tip: 'timeline.tpsTip', axis: 'timeline.tps' },
-  cache: { label: 'timeline.cacheAxis', tip: 'timeline.cacheTip', axis: 'timeline.cacheAxis' },
+export const METRIC_TEXT: Record<TimelineMetric, {label: string; tip: string; axis: string}> = {
+  duration: {label: 'timeline.duration', tip: 'timeline.durationTip', axis: 'timeline.duration'},
+  tps: {label: 'timeline.tps', tip: 'timeline.tpsTip', axis: 'timeline.tps'},
+  cache: {label: 'timeline.cacheAxis', tip: 'timeline.cacheTip', axis: 'timeline.cacheAxis'},
 }
 
 export function metricValueOf(req: RequestRecord | undefined, metric: TimelineMetric | null): number | null {
@@ -40,7 +40,7 @@ export function metricMaxOf(requests: readonly RequestRecord[], metric: Timeline
   }
   let max: number | null = null
   for (const req of requests) {
-    const value = metric === 'duration' ? req.activeMs ?? null : metricValueOf(req, 'tps')
+    const value = metric === 'duration' ? (req.activeMs ?? null) : metricValueOf(req, 'tps')
     if (value === null) continue
     if (max === null || value > max) max = value
   }
@@ -65,7 +65,7 @@ export function zeroUnreportedCacheReads(requests: RequestRecord[]): RequestReco
     const req = requests[i]
     if (req.cacheRead !== undefined || !isBilledInput(req.prompt ?? 0)) continue
     zeroed ??= [...requests]
-    zeroed[i] = { ...req, cacheRead: 0 }
+    zeroed[i] = {...req, cacheRead: 0}
   }
   return zeroed ?? requests
 }

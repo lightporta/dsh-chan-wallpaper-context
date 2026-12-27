@@ -1,7 +1,7 @@
-import type { Category, ContextHeaders, ContextTimeline } from '../../shared/types'
-import type { AttachmentOpener, ContentFetcher, ConversationNodeLike, HeaderFetcher, ImageLoader } from '../services'
-import type { DeltaFetcher, DetailState } from '../timelineSource'
-import type { CatFocus } from './browserHelpers'
+import type {Category, ContextHeaders, ContextTimeline, SkillInfo} from '../../shared/types'
+import type {AttachmentOpener, ContentFetcher, ConversationNodeLike, HeaderFetcher, ImageLoader} from '../services'
+import type {DeltaFetcher, DetailState} from '../timelineSource'
+import type {CatFocus} from './browserHelpers'
 
 export interface ContextBrowserProps {
   locale?: string
@@ -17,7 +17,7 @@ export interface ContextBrowserProps {
   onDnaChange?: (on: boolean) => void
   delta?: boolean
   onDeltaChange?: (on: boolean) => void
-  nodeFocus?: { step: number | 'live'; key: string; cat: Category | 'system' | 'tools' } | null
+  nodeFocus?: {step: number | 'live'; key: string; cat: Category | 'system' | 'tools'} | null
   onNodeFocusHandled?: () => void
   catFocus?: CatFocus | null
   onCatFocusHandled?: () => void
@@ -30,4 +30,7 @@ export interface ContextBrowserProps {
   onDetailRetry?: () => void
   session?: string
   workspace?: string
+  fetchSkills?: (cwd: string | undefined, sessionId: string | undefined) => Promise<ReadonlyMap<string, SkillInfo> | null>
+  previewPath?: (path: string) => boolean
+  openExternalPath?: (path: string) => void
 }

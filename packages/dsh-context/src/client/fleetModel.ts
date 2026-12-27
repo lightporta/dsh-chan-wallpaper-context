@@ -1,20 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { readHeads, useSessionsSnapshot, type AgentHeads } from './agentHeads'
-import { agentForestOf, sessionTitlesOf, sessionsFaceOf, type AgentForest, type AgentSelfStats } from './agentTree'
-import { detailBytes, FleetDetailCache, type FleetBatch } from './fleetDetail'
-import { lruTrim } from './boundedCache'
-import { teamOf, type FleetTeam } from './fleetTeam'
-import { retentionOf } from './retention'
-import { subscribeInvalidations } from './invalidation'
-import { asRecord, type ClientCtx } from './services'
-import type {
-  ContextTimeline,
-  FleetDelegation,
-  FleetDetail,
-  FleetDetailCounts,
-  FleetMemberInfo,
-  FleetSummary,
-} from '../shared/types'
+import {useEffect, useMemo, useRef, useState} from 'react'
+import type {ContextTimeline, FleetDelegation, FleetDetail, FleetDetailCounts, FleetMemberInfo, FleetSummary} from '../shared/types'
+import {readHeads, useSessionsSnapshot, type AgentHeads} from './agentHeads'
+import {agentForestOf, sessionTitlesOf, sessionsFaceOf, type AgentForest, type AgentSelfStats} from './agentTree'
+import {lruTrim} from './boundedCache'
+import {detailBytes, FleetDetailCache, type FleetBatch} from './fleetDetail'
+import {teamOf, type FleetTeam} from './fleetTeam'
+import {subscribeInvalidations} from './invalidation'
+import {retentionOf} from './retention'
+import {asRecord, type ClientCtx} from './services'
 
 export interface FleetModel {
   forest: AgentForest | null
@@ -30,10 +23,8 @@ const PREVIEW_POLICY = retentionOf('fleetPreview')
 const HISTORY_POLICY = retentionOf('fleetHistory')
 const FULL_POLICY = retentionOf('fleetFull')
 const LANDED_MAX = PREVIEW_POLICY.maxEntries
-/* v8 ignore next 1 */
 const LANDED_BYTES_MAX = PREVIEW_POLICY.maxBytes ?? Number.POSITIVE_INFINITY
 const HISTORY_LANDED_MAX = HISTORY_POLICY.maxEntries
-/* v8 ignore next 1 */
 const HISTORY_BYTES_MAX = HISTORY_POLICY.maxBytes ?? Number.POSITIVE_INFINITY
 const FACTS_MAX = 1024
 const FACTS_BYTES_MAX = 4 * 1024 * 1024
@@ -61,15 +52,8 @@ function headNeedsRefresh(head: ContextTimeline): boolean {
   return head.costRead === undefined || !head.costRead.ready
 }
 
-export function useFleetModel(
-  ctx: ClientCtx,
-  heads: AgentHeads,
-  sessionId: string | undefined,
-  self: AgentSelfStats | undefined,
-  active: boolean,
-  coalesceMs = 0,
-): FleetModel {
-  const face = useMemo(() => active ? sessionsFaceOf(ctx) : null, [ctx, active])
+export function useFleetModel(ctx: ClientCtx, heads: AgentHeads, sessionId: string | undefined, self: AgentSelfStats | undefined, active: boolean, coalesceMs = 0): FleetModel {
+  const face = useMemo(() => (active ? sessionsFaceOf(ctx) : null), [ctx, active])
   const snapshot = useSessionsSnapshot(face, coalesceMs)
 
   useEffect(() => {
@@ -83,59 +67,73 @@ export function useFleetModel(
   const forced = useRef(new Set<string>())
   const [invalidationVersion, setInvalidationVersion] = useState(0)
 
-  useEffect(() => subscribeInvalidations(event => {
-    if (event.kind !== 'pricing' && event.kind !== 'heads') return
-    for (const [id, head] of landed) {
-      if (event.kind === 'pricing' && !headNeedsRefresh(head)) continue
-      if (event.kind === 'heads' && event.sessionId !== undefined && event.sessionId !== id) continue
-      forced.current.add(id)
-      requested.current.delete(id)
-    }
-    if (event.kind === 'heads' && event.sessionId === undefined) requested.current.clear()
-    setInvalidationVersion(value => value + 1)
-  }), [landed])
-
-  const forest = useMemo(
-    () => agentForestOf(snapshot, sessionId, self, landed),
-    [snapshot, sessionId, self, landed],
+  useEffect(
+    () =>
+      subscribeInvalidations(event => {
+        if (event.kind !== 'pricing' && event.kind !== 'heads') return
+        for (const [id, head] of landed) {
+          if (event.kind === 'pricing' && !headNeedsRefresh(head)) continue
+          if (event.kind === 'heads' && event.sessionId !== undefined && event.sessionId !== id) continue
+          forced.current.add(id)
+          requested.current.delete(id)
+        }
+        if (event.kind === 'heads' && event.sessionId === undefined) requested.current.clear()
+        setInvalidationVersion(value => value + 1)
+      }),
+    [landed],
   )
 
-  useEffect(() => { requested.current.clear() }, [sessionId])
+  const forest = useMemo(() => agentForestOf(snapshot, sessionId, self, landed), [snapshot, sessionId, self, landed])
+
+  useEffect(() => {
+    requested.current.clear()
+  }, [sessionId])
 
   useEffect(() => {
     if (forest === null) return
     const attach = (pending: Promise<ContextTimeline | null>, id: string): void => {
-      void pending.then(head => {
-        if (head === null) return
-        setLanded(prev => {
-          const next = new Map(prev)
-          next.delete(id)
-          next.set(id, head)
-          lruTrim(next, HEADS_LANDED_MAX)
-          return next
-        })
-      }, () => { requested.current.delete(id) })
+      void pending.then(
+        head => {
+          if (head === null) return
+          setLanded(prev => {
+            const next = new Map(prev)
+            next.delete(id)
+            next.set(id, head)
+            lruTrim(next, HEADS_LANDED_MAX)
+            return next
+          })
+        },
+        () => {
+          requested.current.delete(id)
+        },
+      )
     }
-    const pending: { id: string; updatedAt: number }[] = []
+    const pending: {id: string; updatedAt: number}[] = []
     for (const n of forest.nodes) {
       if (n.isCurrent) continue
       const force = forced.current.delete(n.id)
       if (!force && n.head !== null && n.head.parts.length > 0) continue
       if (!force && (requested.current.get(n.id) ?? Number.NEGATIVE_INFINITY) >= n.updatedAt) continue
       requested.current.set(n.id, n.updatedAt)
-      pending.push({ id: n.id, updatedAt: n.updatedAt })
+      pending.push({id: n.id, updatedAt: n.updatedAt})
     }
     if (pending.length === 0) return
     if (pending.length > 1) {
-      void readHeads(heads, pending.map(entry => entry.id)).then(reads => {
-        for (const entry of pending) {
-          const head = reads.get(entry.id)
-          if (head !== undefined) attach(Promise.resolve(head), entry.id)
-          else requested.current.delete(entry.id)
-        }
-      }, () => {
-        for (const entry of pending) requested.current.delete(entry.id)
-      })
+      void readHeads(
+        heads,
+        pending.map(entry => entry.id),
+      ).then(
+        reads => {
+          for (const entry of pending) {
+            const head = reads.get(entry.id)
+            if (head !== undefined) attach(Promise.resolve(head), entry.id)
+            else requested.current.delete(entry.id)
+          }
+        },
+        () => {
+          for (const entry of pending) requested.current.delete(entry.id)
+        },
+      )
       return
     }
     const [only] = pending
@@ -145,7 +143,7 @@ export function useFleetModel(
   const team = useMemo(() => teamOfSnapshot(snapshot, forest), [snapshot, forest])
   const titles = useMemo(() => sessionTitlesOf(snapshot), [snapshot])
 
-  return { forest, team, titles }
+  return {forest, team, titles}
 }
 
 export interface FleetDetailEntry {
@@ -163,7 +161,7 @@ export interface FleetFact {
   needsHistory: boolean
   delegations: readonly FleetDelegation[]
   initialPrompt?: string
-  lastReply?: { time: number; text: string }
+  lastReply?: {time: number; text: string}
   roster?: readonly FleetMemberInfo[]
 }
 
@@ -179,7 +177,7 @@ export interface FleetFamily {
 export interface FleetFamilyRequest {
   rootId: string
   rootStamp: number
-  entries: readonly { id: string; updatedAt: number }[]
+  entries: readonly {id: string; updatedAt: number}[]
   priority?: ReadonlySet<string>
 }
 
@@ -211,7 +209,7 @@ interface DetailStore {
   family: FleetFamily
 }
 
-const EMPTY_FAMILY: FleetFamily = { total: 0, loaded: 0, pending: 0, failed: 0, messages: null, delegations: null }
+const EMPTY_FAMILY: FleetFamily = {total: 0, loaded: 0, pending: 0, failed: 0, messages: null, delegations: null}
 
 const INITIAL_STORE: DetailStore = {
   summary: null,
@@ -231,9 +229,9 @@ function factOf(detail: FleetDetail, updatedAt: number): FleetFact {
     messagesTotal: detail.messagesTotal ?? detail.messages.length,
     needsHistory: detail.messagesTotal !== undefined && detail.messagesTotal > detail.messages.length,
     delegations: detail.delegations ?? [],
-    ...detail.initialPrompt !== undefined ? { initialPrompt: detail.initialPrompt } : {},
-    ...detail.lastReply !== undefined ? { lastReply: detail.lastReply } : {},
-    ...detail.roster !== undefined ? { roster: detail.roster } : {},
+    ...(detail.initialPrompt !== undefined ? {initialPrompt: detail.initialPrompt} : {}),
+    ...(detail.lastReply !== undefined ? {lastReply: detail.lastReply} : {}),
+    ...(detail.roster !== undefined ? {roster: detail.roster} : {}),
   }
 }
 
@@ -244,12 +242,7 @@ function factBytes(fact: FleetFact): number {
   return bytes
 }
 
-function trimPayloads(
-  map: Map<string, PayloadEntry>,
-  maxEntries: number,
-  maxBytes: number,
-  keep: ReadonlySet<string>,
-): void {
+function trimPayloads(map: Map<string, PayloadEntry>, maxEntries: number, maxBytes: number, keep: ReadonlySet<string>): void {
   let bytes = 0
   for (const entry of map.values()) bytes += entry.bytes
   for (const key of [...map.keys()]) {
@@ -262,7 +255,7 @@ function trimPayloads(
 }
 
 function slimFact(fact: FleetFact): FleetFact {
-  return { updatedAt: fact.updatedAt, messagesTotal: fact.messagesTotal, needsHistory: fact.needsHistory, delegations: fact.delegations }
+  return {updatedAt: fact.updatedAt, messagesTotal: fact.messagesTotal, needsHistory: fact.needsHistory, delegations: fact.delegations}
 }
 
 function trimFacts(map: Map<string, FleetFact>): void {
@@ -325,14 +318,7 @@ function familyOf(
     complete = false
   }
   const total = desired.size
-  return {
-    total,
-    loaded,
-    pending: Math.max(0, total - loaded - failedCount),
-    failed: failedCount,
-    messages: complete ? messages : null,
-    delegations: complete ? delegations : null,
-  }
+  return {total, loaded, pending: Math.max(0, total - loaded - failedCount), failed: failedCount, messages: complete ? messages : null, delegations: complete ? delegations : null}
 }
 
 export function mergedDetailOf(details: FleetDetailState, id: string): FleetDetail | null {
@@ -351,7 +337,7 @@ export function agentPromptOf(details: FleetDetailState, id: string): string | u
   return fact?.initialPrompt ?? mergedDetailOf(details, id)?.initialPrompt
 }
 
-export function agentReplyOf(details: FleetDetailState, id: string): { time: number; text: string } | undefined {
+export function agentReplyOf(details: FleetDetailState, id: string): {time: number; text: string} | undefined {
   if (!details.fullPending.has(id)) {
     const full = details.fullLanded.get(id)
     if (full !== undefined && full !== null) return full.lastReply ?? details.facts.get(id)?.lastReply
@@ -365,9 +351,9 @@ interface Task {
   stamps: ReadonlyMap<string, number>
 }
 
-export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: string } = {}): FleetDetailState {
-  const owned = useMemo(() => cache === undefined ? new FleetDetailCache() : null, [cache])
-  const ledger = cache ?? owned as FleetDetailCache
+export function useFleetDetails(cache?: FleetDetailCache, options: {scopeKey?: string} = {}): FleetDetailState {
+  const owned = useMemo(() => (cache === undefined ? new FleetDetailCache() : null), [cache])
+  const ledger = cache ?? (owned as FleetDetailCache)
   const scopeKey = options.scopeKey
   const [store, setStore] = useState<DetailStore>(INITIAL_STORE)
   const desired = useRef(new Map<string, number>())
@@ -380,7 +366,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
   const failed = useRef(new Set<string>())
   const refreshDue = useRef(new Map<string, number>())
   const priority = useRef<ReadonlySet<string>>(new Set())
-  const root = useRef<{ id: string; stamp: number } | null>(null)
+  const root = useRef<{id: string; stamp: number} | null>(null)
   const summaryStamp = useRef(Number.NEGATIVE_INFINITY)
   const fullRequested = useRef(new Map<string, number>())
   const fullKnown = useRef(new Set<string>())
@@ -408,7 +394,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
 
   const update = (change: (prev: DetailStore) => Partial<DetailStore>): void => {
     setStore(prev => {
-      const next = { ...prev, ...change(prev) }
+      const next = {...prev, ...change(prev)}
       next.family = familyOf(desired.current, landedStamp.current, factsRef.current, countsRef.current, failed.current)
       return next
     })
@@ -430,10 +416,13 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
 
   const arm = (delay: number): void => {
     clearTimer()
-    timer.current = setTimeout(() => {
-      timer.current = null
-      void tick()
-    }, Math.max(0, delay))
+    timer.current = setTimeout(
+      () => {
+        timer.current = null
+        void tick()
+      },
+      Math.max(0, delay),
+    )
   }
 
   const dueOf = (kind: 'preview' | 'history', id: string): number => {
@@ -442,21 +431,21 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
     return Math.max(retry ?? 0, refresh)
   }
 
-  const previewCandidates = (now: number): { id: string; stamp: number; rank: number }[] => {
-    const rows: { id: string; stamp: number; rank: number }[] = []
+  const previewCandidates = (now: number): {id: string; stamp: number; rank: number}[] => {
+    const rows: {id: string; stamp: number; rank: number}[] = []
     for (const [id, stamp] of desired.current) {
       if (id === root.current?.id) continue
       if ((landedStamp.current.get(id) ?? Number.NEGATIVE_INFINITY) >= stamp) continue
       if (failed.current.has(previewFailedKey(id, stamp))) continue
       if (dueOf('preview', id) > now) continue
-      rows.push({ id, stamp, rank: priority.current.has(id) ? 0 : 1 })
+      rows.push({id, stamp, rank: priority.current.has(id) ? 0 : 1})
     }
     rows.sort((a, b) => a.rank - b.rank || b.stamp - a.stamp || (a.id < b.id ? -1 : 1))
     return rows
   }
 
-  const historyCandidates = (now: number): { id: string; stamp: number; rank: number }[] => {
-    const rows: { id: string; stamp: number; rank: number }[] = []
+  const historyCandidates = (now: number): {id: string; stamp: number; rank: number}[] => {
+    const rows: {id: string; stamp: number; rank: number}[] = []
     for (const [id, stamp] of desired.current) {
       const settled = landedStamp.current.get(id)
       if (settled === undefined || settled < stamp) continue
@@ -465,17 +454,13 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
       if (fact === undefined || fact.updatedAt !== stamp || !fact.needsHistory) continue
       if (failed.current.has(historyFailedKey(id, stamp))) continue
       if (dueOf('history', id) > now) continue
-      rows.push({ id, stamp, rank: priority.current.has(id) ? 0 : 1 })
+      rows.push({id, stamp, rank: priority.current.has(id) ? 0 : 1})
     }
     rows.sort((a, b) => a.rank - b.rank || b.stamp - a.stamp || (a.id < b.id ? -1 : 1))
     return rows
   }
 
-  const taskOf = (kind: 'preview' | 'history', rows: { id: string; stamp: number }[]): Task => ({
-    kind,
-    ids: rows.map(row => row.id),
-    stamps: new Map(rows.map(row => [row.id, row.stamp])),
-  })
+  const taskOf = (kind: 'preview' | 'history', rows: {id: string; stamp: number}[]): Task => ({kind, ids: rows.map(row => row.id), stamps: new Map(rows.map(row => [row.id, row.stamp]))})
 
   const nextTask = (): Task | null => {
     const now = Date.now()
@@ -531,7 +516,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
       if (!desired.current.has(id) && id !== root.current?.id) continue
       const detail = batch?.rows.get(id)
       if (detail === undefined) continue
-      landed.set(id, { detail, updatedAt: task.stamps.get(id) as number, bytes: detailBytes(detail) })
+      landed.set(id, {detail, updatedAt: task.stamps.get(id) as number, bytes: detailBytes(detail)})
     }
     for (const [id, entry] of landed) {
       landedStamp.current.set(id, entry.updatedAt)
@@ -553,7 +538,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
         landedMap.set(id, entry)
       }
       trimPayloads(landedMap, LANDED_MAX, LANDED_BYTES_MAX, priority.current)
-      return { landed: landedMap, facts: new Map(factsRef.current), pending: withoutIds(prev.pending, task.ids) }
+      return {landed: landedMap, facts: new Map(factsRef.current), pending: withoutIds(prev.pending, task.ids)}
     })
   }
 
@@ -563,7 +548,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
       if (!desired.current.has(id) && id !== root.current?.id) continue
       const detail = batch?.rows.get(id)
       if (detail === undefined) continue
-      landed.set(id, { detail, updatedAt: task.stamps.get(id) as number, bytes: detailBytes(detail) })
+      landed.set(id, {detail, updatedAt: task.stamps.get(id) as number, bytes: detailBytes(detail)})
     }
     for (const [id, entry] of landed) {
       historyRequested.current.set(id, entry.updatedAt)
@@ -581,7 +566,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
         historyMap.set(id, entry)
       }
       trimPayloads(historyMap, HISTORY_LANDED_MAX, HISTORY_BYTES_MAX, priority.current)
-      return { historyLanded: historyMap, historyPending: withoutIds(prev.historyPending, task.ids) }
+      return {historyLanded: historyMap, historyPending: withoutIds(prev.historyPending, task.ids)}
     })
   }
 
@@ -590,35 +575,33 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
     const missing: string[] = []
     for (let offset = 0; offset < task.ids.length; offset += 4) {
       const chunk = task.ids.slice(offset, offset + 4)
-      const reads = await Promise.all(chunk.map(async (id): Promise<[string, FleetDetail | null]> => {
-        const stamp = task.stamps.get(id) as number
-        const detail = task.kind === 'preview' ? await ledger.fetch(id, stamp) : await ledger.fetchHistory(id, stamp)
-        return [id, detail]
-      }))
+      const reads = await Promise.all(
+        chunk.map(async (id): Promise<[string, FleetDetail | null]> => {
+          const stamp = task.stamps.get(id) as number
+          const detail = task.kind === 'preview' ? await ledger.fetch(id, stamp) : await ledger.fetchHistory(id, stamp)
+          return [id, detail]
+        }),
+      )
       for (const [id, detail] of reads) {
         if (detail === null) missing.push(id)
         else rows.set(id, detail)
       }
     }
-    return { rows, missing, total: task.ids.length }
+    return {rows, missing, total: task.ids.length}
   }
 
   const run = async (task: Task): Promise<void> => {
     active.current = task.kind
     const controller = new AbortController()
     aborts.current.add(controller)
-    update(prev => task.kind === 'preview'
-      ? { pending: markPending(prev.pending, task.ids) }
-      : { historyPending: markPending(prev.historyPending, task.ids) })
+    update(prev => (task.kind === 'preview' ? {pending: markPending(prev.pending, task.ids)} : {historyPending: markPending(prev.historyPending, task.ids)}))
     let batch: FleetBatch | null
-    if (legacy.current)
-      batch = await singlesOf(task)
+    if (legacy.current) batch = await singlesOf(task)
     else {
       try {
         batch = await ledger.fetchBatch(task.ids, task.kind, root.current?.id, controller.signal)
       } catch {
-        if (controller.signal.aborted)
-          batch = null
+        if (controller.signal.aborted) batch = null
         else {
           legacy.current = true
           batch = await singlesOf(task)
@@ -634,10 +617,8 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
   }
 
   const tick = async (): Promise<void> => {
-    /* v8 ignore next 1 */
     if (root.current === null) return
     const task = nextTask()
-    /* v8 ignore next 1 */
     if (task === null) return
     await run(task)
   }
@@ -664,23 +645,17 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
     const landRoot = (detail: FleetDetail, summary: FleetSummary | null): void => {
       aborts.current.delete(controller)
       if (!mounted.current || controller.signal.aborted) return
-      const rootEntry: PayloadEntry = { detail, updatedAt: rootStamp, bytes: detailBytes(detail) }
+      const rootEntry: PayloadEntry = {detail, updatedAt: rootStamp, bytes: detailBytes(detail)}
       landedStamp.current.set(rootId, rootStamp)
       factsRef.current.set(rootId, factOf(detail, rootStamp))
-      if (summary !== null)
-        for (const id of Object.keys(summary.counts)) countsRef.current.set(id, summary.counts[id])
+      if (summary !== null) for (const id of Object.keys(summary.counts)) countsRef.current.set(id, summary.counts[id])
       trimFacts(factsRef.current)
       update(prev => {
         const landedMap = new Map(prev.landed)
         landedMap.delete(rootId)
         landedMap.set(rootId, rootEntry)
         trimPayloads(landedMap, LANDED_MAX, LANDED_BYTES_MAX, priority.current)
-        return {
-          ...summary === null ? {} : { summary },
-          landed: landedMap,
-          facts: new Map(factsRef.current),
-          pending: withoutIds(prev.pending, [rootId]),
-        }
+        return {...(summary === null ? {} : {summary}), landed: landedMap, facts: new Map(factsRef.current), pending: withoutIds(prev.pending, [rootId])}
       })
       schedule(0)
     }
@@ -708,7 +683,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
 
   const requestFamily = (request: FleetFamilyRequest): void => {
     if (request.rootId === '') return
-    root.current = { id: request.rootId, stamp: request.rootStamp }
+    root.current = {id: request.rootId, stamp: request.rootStamp}
     priority.current = request.priority ?? new Set()
     const next = new Map<string, number>()
     for (const entry of request.entries) next.set(entry.id, entry.updatedAt)
@@ -729,12 +704,9 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
       }
     }
     desired.current = next
-    for (const key of [...retryAt.current.keys()])
-      if (staleStampKey(key, next)) retryAt.current.delete(key)
-    for (const key of [...attempts.current.keys()])
-      if (staleStampKey(key, next)) attempts.current.delete(key)
-    for (const key of [...failed.current])
-      if (staleStampKey(key.replace('@', ':'), next)) failed.current.delete(key)
+    for (const key of [...retryAt.current.keys()]) if (staleStampKey(key, next)) retryAt.current.delete(key)
+    for (const key of [...attempts.current.keys()]) if (staleStampKey(key, next)) attempts.current.delete(key)
+    for (const key of [...failed.current]) if (staleStampKey(key.replace('@', ':'), next)) failed.current.delete(key)
     recordCounts()
     if (summaryStamp.current > Number.NEGATIVE_INFINITY) {
       clearSummaryTimer()
@@ -742,8 +714,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
         summaryTimer.current = null
         requestSummary(request.rootId, request.rootStamp)
       }, REFRESH_DELAY_MS)
-    } else
-      requestSummary(request.rootId, request.rootStamp)
+    } else requestSummary(request.rootId, request.rootStamp)
     if (changed) publish()
     schedule(0)
   }
@@ -763,13 +734,13 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
     if (known !== undefined && known >= stamp && (fullKnown.current.has(id) || fullInFlight.current.has(id))) return
     fullRequested.current.set(id, stamp)
     fullInFlight.current.add(id)
-    update(prev => ({ fullPending: markPending(prev.fullPending, [id]) }))
+    update(prev => ({fullPending: markPending(prev.fullPending, [id])}))
     void ledger.fetch(id, stamp, true).then(detail => {
       if (!mounted.current || fullRequested.current.get(id) !== stamp) return
       fullInFlight.current.delete(id)
       if (detail === null) {
         fullRequested.current.delete(id)
-        update(prev => ({ fullPending: withoutIds(prev.fullPending, [id]) }))
+        update(prev => ({fullPending: withoutIds(prev.fullPending, [id])}))
         return
       }
       update(prev => {
@@ -778,7 +749,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
         fullLanded.set(id, detail)
         lruTrim(fullLanded, FULL_STATE_MAX)
         fullKnown.current = new Set([...fullLanded.keys()].filter(key => fullLanded.get(key) !== null))
-        return { fullLanded, fullPending: withoutIds(prev.fullPending, [id]) }
+        return {fullLanded, fullPending: withoutIds(prev.fullPending, [id])}
       })
     })
   }
@@ -803,15 +774,19 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
     schedule(0)
   }
 
-  useEffect(() => subscribeInvalidations(event => {
-    if (event.kind !== 'fleet') return
-    if (event.sessionId !== undefined && event.sessionId !== root.current?.id) return
-    summaryStamp.current = Number.NEGATIVE_INFINITY
-    for (const id of desired.current.keys()) landedStamp.current.delete(id)
-    const currentRoot = root.current
-    if (currentRoot !== null) requestSummary(currentRoot.id, currentRoot.stamp)
-    schedule(0)
-  }), [])
+  useEffect(
+    () =>
+      subscribeInvalidations(event => {
+        if (event.kind !== 'fleet') return
+        if (event.sessionId !== undefined && event.sessionId !== root.current?.id) return
+        summaryStamp.current = Number.NEGATIVE_INFINITY
+        for (const id of desired.current.keys()) landedStamp.current.delete(id)
+        const currentRoot = root.current
+        if (currentRoot !== null) requestSummary(currentRoot.id, currentRoot.stamp)
+        schedule(0)
+      }),
+    [],
+  )
 
   useEffect(() => {
     mounted.current = true
@@ -850,7 +825,7 @@ export function useFleetDetails(cache?: FleetDetailCache, options: { scopeKey?: 
     setStore(INITIAL_STORE)
   }, [scopeKey])
 
-  return { ...store, landed: store.landed, historyLanded: store.historyLanded, requestFamily, requestFull, prioritize, retryFamily }
+  return {...store, landed: store.landed, historyLanded: store.historyLanded, requestFamily, requestFull, prioritize, retryFamily}
 }
 
 function withoutIds(set: ReadonlySet<string>, ids: readonly string[]): Set<string> {

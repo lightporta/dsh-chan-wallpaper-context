@@ -22,6 +22,10 @@ if (typeof app === 'string' || !app) {
   process.exit(3)
 }
 
+// On Windows and Linux, all controls (except double-click on the pet and dragging position)
+// are built directly inside DeepSeek Harness (DSH) rather than external tray/popup menus.
+const IS_DSH_ONLY_CONTROLS = process.platform !== 'darwin'
+
 // Guard against EPIPE crashes if parent DSH host exits while stdout/stderr pipes close
 for (const stream of [process.stdout, process.stderr]) {
   if (stream && typeof stream.on === 'function') {
@@ -88,6 +92,7 @@ let workStatusEnabled = true
 let roamEnabled = true
 let soundEnabled = true
 let lastLiveEventSeq = 0
+let lastCommandSeq = 0
 
 let dragTimer = null
 let resizeTimer = null
@@ -187,6 +192,8 @@ function currentStateObject(running) {
     workStatusEnabled,
     roamEnabled,
     soundEnabled,
+    platform: process.platform,
+    controlsMode: IS_DSH_ONLY_CONTROLS ? 'dsh-only' : 'native',
   }
 }
 
@@ -232,6 +239,7 @@ function pushFlagsToPetWeb() {
 }
 
 function pushSettingsState() {
+  if (IS_DSH_ONLY_CONTROLS) return
   if (!settingsWin || settingsWin.isDestroyed() || !petWin || petWin.isDestroyed()) return
   const payload = JSON.stringify({
     visible: petWin.isVisible(),
@@ -295,12 +303,13 @@ function resetPosition() {
 }
 
 function runCommand(cmd) {
-  const safe = String(cmd || '').replace(/'/g, '')
+  const safe = String(cmd || '').replace(/[^a-zA-Z0-9:_-]/g, '')
+  if (!safe) return
   evalPetJs(`window.__chanPetCommand && window.__chanPetCommand('${safe}')`)
 }
 
 function applyExpressionCommand(name) {
-  expressionName = String(name || 'auto').replace(/'/g, '')
+  expressionName = String(name || 'auto').replace(/[^a-zA-Z0-9_-]/g, '') || 'auto'
   evalPetJs(`window.__chanPetExpression && window.__chanPetExpression('${expressionName}')`)
 }
 
@@ -314,6 +323,7 @@ function showPet() {
   petWin.showInactive ? petWin.showInactive() : petWin.show()
   applyTopmost()
   writeControlState()
+  writeNativeState(true)
   pushSettingsState()
 }
 
@@ -322,6 +332,7 @@ function hidePet() {
   cancelMotionTimers()
   petWin.hide()
   writeControlState()
+  writeNativeState(true)
   pushSettingsState()
 }
 
@@ -353,6 +364,20 @@ function forwardLiveEventIfFresh(liveEvent) {
   evalPetJs(`window.__chanPetLiveEvent && window.__chanPetLiveEvent(${json})`)
 }
 
+function forwardControlCommandIfFresh(cmdObj) {
+  if (!cmdObj || typeof cmdObj !== 'object') return
+  const seq = Number(cmdObj.seq)
+  if (!Number.isFinite(seq) || seq <= lastCommandSeq) return
+  lastCommandSeq = seq
+  const ts = Number(cmdObj.ts)
+  if (Number.isFinite(ts) && Math.abs(Date.now() - ts) > 15000) return
+  if (cmdObj.type === 'reset') {
+    resetPosition()
+  } else if (cmdObj.type === 'action' && typeof cmdObj.value === 'string') {
+    runCommand(cmdObj.value)
+  }
+}
+
 function pollControlFile() {
   if (!petWin || petWin.isDestroyed()) return
   const dict = readJsonSafe(controlPath())
@@ -369,6 +394,7 @@ function pollControlFile() {
   }
   if (typeof dict.scale === 'number' && dict.scale >= 0.55 && dict.scale <= 2.0 && Math.abs(dict.scale - scale) > 0.004) {
     applyScale(dict.scale)
+    savePosition()
   }
   if (typeof dict.topmost === 'boolean' && dict.topmost !== topmostEnabled) {
     topmostEnabled = dict.topmost
@@ -403,6 +429,9 @@ function pollControlFile() {
   if (flagsChanged) {
     pushFlagsToPetWeb()
     pushSettingsState()
+  }
+  if (dict.command && typeof dict.command === 'object') {
+    forwardControlCommandIfFresh(dict.command)
   }
   if (dict.liveEvent && typeof dict.liveEvent === 'object') {
     forwardLiveEventIfFresh(dict.liveEvent)
@@ -582,6 +611,8 @@ function buildContextMenu() {
 }
 
 function showSettings() {
+  // Windows & Linux controls live exclusively inside DeepSeek Harness UI
+  if (IS_DSH_ONLY_CONTROLS) return
   if (!settingsWin || settingsWin.isDestroyed()) {
     settingsWin = new BrowserWindow({
       width: 420,
@@ -613,39 +644,36 @@ function showSettings() {
 }
 
 function setupTray() {
+  // Windows & Linux have no external system tray menu; all controls live inside DSH
+  if (IS_DSH_ONLY_CONTROLS) return
   try {
     let iconPath = path.join(APP_DIR, 'assets', 'front.png')
     const logoPath = path.join(APP_DIR, 'assets', 'deepseek-logo.png')
     if (process.platform === 'darwin' && fs.existsSync(logoPath)) iconPath = logoPath
     let img = nativeImage.createFromPath(iconPath)
     if (!img.isEmpty()) {
-      img = img.resize({ width: process.platform === 'win32' ? 16 : 18, height: process.platform === 'win32' ? 16 : 18 })
+      img = img.resize({ width: 18, height: 18 })
       if (process.platform === 'darwin') img.setTemplateImage(true)
     }
     tray = new Tray(img)
     tray.setToolTip('蓝色大肥鱼 · DeepSeek-chan')
-    const rebuildTrayMenu = () => {
-      const menu = Menu.buildFromTemplate([
-        { label: '显示大肥鱼 · Show', click: () => showPet() },
-        { label: '隐藏大肥鱼 · Hide', click: () => hidePet() },
-        { label: '喂一碗白饭 · Feed Rice', click: () => runCommand('feed') },
-        { label: '设置… · Settings…', click: () => showSettings() },
-        { type: 'separator' },
-        { label: '退出大肥鱼 · Quit', click: () => quitPet() },
-      ])
-      tray.setContextMenu(menu)
-    }
-    rebuildTrayMenu()
-    if (process.platform !== 'darwin') {
-      tray.on('click', () => {
-        if (!petWin || petWin.isDestroyed()) return
-        if (petWin.isVisible()) hidePet()
-        else showPet()
-      })
-    }
+    const menu = Menu.buildFromTemplate([
+      { label: '显示大肥鱼 · Show', click: () => showPet() },
+      { label: '隐藏大肥鱼 · Hide', click: () => hidePet() },
+      { label: '喂一碗白饭 · Feed Rice', click: () => runCommand('feed') },
+      { label: '设置… · Settings…', click: () => showSettings() },
+      { type: 'separator' },
+      { label: '退出大肥鱼 · Quit', click: () => quitPet() },
+    ])
+    tray.setContextMenu(menu)
   } catch {
-    // Non-fatal on Linux desktops without a StatusNotifier/SystemTray host
   }
+}
+
+function parseBoolParam(val) {
+  if (val === 'true' || val === '1') return true
+  if (val === 'false' || val === '0') return false
+  return null
 }
 
 function startControlServer() {
@@ -653,8 +681,16 @@ function startControlServer() {
     const headers = {
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Private-Network': 'true',
       'Cache-Control': 'no-store',
       Connection: 'close',
+    }
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, headers)
+      res.end()
+      return
     }
     const rawUrl = req.url || '/'
     const parsed = new URL(rawUrl, 'http://127.0.0.1:47831')
@@ -671,11 +707,48 @@ function startControlServer() {
       const val = parsed.searchParams.get('value') === 'en' ? 'en' : 'zh'
       applyLanguageCommand(val)
       writeControlState()
+      writeNativeState(true)
       pushFlagsToPetWeb()
       pushSettingsState()
     } else if (pathname === '/scale') {
       const val = Number(parsed.searchParams.get('value'))
-      if (Number.isFinite(val)) { applyScale(val); savePosition(); writeControlState() }
+      if (Number.isFinite(val)) {
+        applyScale(val)
+        savePosition()
+        writeControlState()
+        writeNativeState(true)
+      }
+    } else if (pathname === '/expression') {
+      const val = parsed.searchParams.get('value') || 'auto'
+      applyExpressionCommand(val)
+      writeControlState()
+      writeNativeState(true)
+      pushSettingsState()
+    } else if (pathname === '/flags') {
+      let changed = false
+      const tm = parseBoolParam(parsed.searchParams.get('topmost'))
+      if (tm !== null && tm !== topmostEnabled) { topmostEnabled = tm; applyTopmost(); changed = true }
+      const ws = parseBoolParam(parsed.searchParams.get('workStatusEnabled'))
+      if (ws !== null && ws !== workStatusEnabled) { workStatusEnabled = ws; changed = true }
+      const rm = parseBoolParam(parsed.searchParams.get('roamEnabled'))
+      if (rm !== null && rm !== roamEnabled) { roamEnabled = rm; if (!roamEnabled) cancelMotionTimers(); changed = true }
+      const sd = parseBoolParam(parsed.searchParams.get('soundEnabled'))
+      if (sd !== null && sd !== soundEnabled) { soundEnabled = sd; changed = true }
+      if (changed) {
+        writeControlState()
+        writeNativeState(true)
+        pushFlagsToPetWeb()
+        pushSettingsState()
+      }
+    } else if (pathname === '/action') {
+      const val = parsed.searchParams.get('value') || ''
+      if (val) {
+        if (petWin && !petWin.isDestroyed() && !petWin.isVisible()) showPet()
+        runCommand(val)
+      }
+    } else if (pathname === '/reset') {
+      resetPosition()
+      writeNativeState(true)
     }
 
     if (pathname === '/state') {
@@ -684,7 +757,7 @@ function startControlServer() {
       return
     }
     res.writeHead(200, headers)
-    res.end('{"ok":true}')
+    res.end(JSON.stringify({ ok: true, state: currentStateObject(true) }))
   })
   controlServer.on('error', () => {})
   controlServer.listen(47831, '127.0.0.1', () => {})
@@ -753,14 +826,16 @@ function registerIpcHandlers() {
       if (roamTimer) { clearInterval(roamTimer); roamTimer = null }
       savePosition()
     } else if (type === 'menu') {
-      buildContextMenu().popup({ window: petWin })
+      if (!IS_DSH_ONLY_CONTROLS) buildContextMenu().popup({ window: petWin })
     } else if (type === 'resize') {
+      if (IS_DSH_ONLY_CONTROLS) return
       const factor = body.direction === 'in' ? 1.08 : (1 / 1.08)
       applyScale(scale * factor)
       savePosition()
       writeControlState()
       pushSettingsState()
     } else if (type === 'resizeStart') {
+      if (IS_DSH_ONLY_CONTROLS) return
       cancelMotionTimers()
       resizeStartMouse = screen.getCursorScreenPoint()
       resizeStartScale = scale
@@ -771,17 +846,18 @@ function registerIpcHandlers() {
         applyScale(resizeStartScale * (1 + delta / 300))
       }, 16)
     } else if (type === 'resizeEnd') {
+      if (IS_DSH_ONLY_CONTROLS) return
       if (resizeTimer) { clearInterval(resizeTimer); resizeTimer = null }
       savePosition()
       writeControlState()
       pushSettingsState()
     } else if (type === 'settings') {
-      showSettings()
+      if (!IS_DSH_ONLY_CONTROLS) showSettings()
     }
   })
 
   ipcMain.on('settings', (_event, body) => {
-    if (!body || typeof body !== 'object') return
+    if (IS_DSH_ONLY_CONTROLS || !body || typeof body !== 'object') return
     const type = String(body.type || '')
     if (type === 'scale') {
       applyScale(Number(body.value) / 100)
@@ -855,6 +931,9 @@ function createPetWindow() {
     if (typeof ctrl.workStatusEnabled === 'boolean') workStatusEnabled = ctrl.workStatusEnabled
     if (typeof ctrl.roamEnabled === 'boolean') roamEnabled = ctrl.roamEnabled
     if (typeof ctrl.soundEnabled === 'boolean') soundEnabled = ctrl.soundEnabled
+    if (ctrl.command && typeof ctrl.command === 'object' && Number.isFinite(Number(ctrl.command.seq))) {
+      lastCommandSeq = Number(ctrl.command.seq)
+    }
   }
 
   let bounds = defaultBounds()
@@ -899,8 +978,8 @@ function createPetWindow() {
     applyLanguageCommand(languageName)
     if (expressionName && expressionName !== 'auto') applyExpressionCommand(expressionName)
     pushFlagsToPetWeb()
+    writeNativeState(true)
     if (process.env.DSH_CHAN_PET_SMOKE === '1') {
-      writeNativeState(true)
       setTimeout(() => quitPet(), 350)
     }
   })
@@ -928,6 +1007,6 @@ app.whenReady().then(() => {
     setupTray()
     startControlServer()
     startParentMonitor()
-    setInterval(pollControlFile, 250)
+    setInterval(pollControlFile, 220)
   }, delay)
 })

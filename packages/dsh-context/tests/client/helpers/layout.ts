@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import {vi} from 'vitest'
 
 interface Size {
   width?: number
@@ -27,7 +27,7 @@ const saved: [string, PropertyDescriptor | undefined][] = []
 let installed = false
 
 function makeRect(top: number, width: number, height: number): DOMRect {
-  return { top, y: top, bottom: top + height, left: 0, x: 0, right: width, width, height, toJSON: () => ({}) }
+  return {top, y: top, bottom: top + height, left: 0, x: 0, right: width, width, height, toJSON: () => ({})}
 }
 
 function sizeOf(el: HTMLElement, axis: keyof Size): number | undefined {
@@ -47,13 +47,10 @@ function metricOf(el: HTMLElement, name: 'clientWidth' | 'clientHeight'): number
 }
 
 function rectFor(el: HTMLElement): DOMRect | null {
-  if (listRectConfig !== null && el.classList.contains(listRectConfig.className))
-    return makeRect(0, listRectConfig.width, listRectConfig.height)
+  if (listRectConfig !== null && el.classList.contains(listRectConfig.className)) return makeRect(0, listRectConfig.width, listRectConfig.height)
   if (rectConfig === null || !el.classList.contains(rectConfig.selector)) return null
   const parent = el.parentElement
-  const siblings = parent === null
-    ? [el]
-    : ([...parent.children].filter(child => child instanceof HTMLElement && child.classList.contains(rectConfig!.selector)) as HTMLElement[])
+  const siblings = parent === null ? [el] : ([...parent.children].filter(child => child instanceof HTMLElement && child.classList.contains(rectConfig!.selector)) as HTMLElement[])
   const index = Math.max(0, siblings.indexOf(el))
   let top = 0
   for (let i = 0; i < index; i++) top += rectConfig.heightOf(i) + rectConfig.gap
@@ -82,26 +79,29 @@ function install(): void {
 }
 
 export function stubResizeObserver(): void {
-  vi.stubGlobal('ResizeObserver', class {
-    observe = (): void => {}
-    unobserve = (): void => {}
-    disconnect = (): void => {}
-  })
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = (): void => {}
+      unobserve = (): void => {}
+      disconnect = (): void => {}
+    },
+  )
 }
 
 export function stubClientSizes(next: Record<string, Size>): void {
   install()
-  sizes = { ...sizes, ...next }
+  sizes = {...sizes, ...next}
 }
 
 export function stubRowRects(selector: string, heightOf: (index: number) => number, gap: number, width = 500): void {
   install()
-  rectConfig = { selector, heightOf, gap, width }
+  rectConfig = {selector, heightOf, gap, width}
 }
 
 export function stubListRect(className: string, width: number, height: number): void {
   install()
-  listRectConfig = { className, width, height }
+  listRectConfig = {className, width, height}
 }
 
 export function restoreLayout(): void {

@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { fileURLToPath } from 'node:url'
-import { priceSourceOf, pricesBookOf, type ModelBook } from '../shared/pricing'
-import { asRecord } from './record'
-import { NODE_FILE_IO, storagePathOf, type FileIo } from './storage'
+import {readFileSync} from 'node:fs'
+import {homedir} from 'node:os'
+import {fileURLToPath} from 'node:url'
+import {priceSourceOf, pricesBookOf, type ModelBook} from '../shared/pricing'
+import {asRecord} from './record'
+import {NODE_FILE_IO, storagePathOf, type FileIo} from './storage'
 
 export const CATALOG_TTL_MS = 60 * 60 * 1000
 
@@ -11,10 +11,7 @@ const PRICES_FAILURE_BACKOFF_MS = 30_000
 
 const CACHE_READ_ATTEMPTS = 2
 
-const VERSION_URLS = [
-  'https://registry.npmjs.org/dsh-context/latest',
-  'https://registry.npmmirror.com/dsh-context/latest',
-]
+const VERSION_URLS = ['https://registry.npmjs.org/dsh-context/latest', 'https://registry.npmmirror.com/dsh-context/latest']
 
 const PRICES_URL = 'https://models.dev/api.json'
 
@@ -26,10 +23,7 @@ export const PRICE_BOOK_FILE = `price-book.v${PRICE_BOOK_FORMAT}.json`
 
 export type PriceCacheIo = FileIo
 
-export function priceBookPath(
-  env: Record<string, string | undefined> = process.env,
-  home: string = homedir(),
-): string {
+export function priceBookPath(env: Record<string, string | undefined> = process.env, home: string = homedir()): string {
   return storagePathOf(PRICE_BOOK_FILE, env, home)
 }
 
@@ -69,7 +63,7 @@ export interface CatalogService {
 }
 
 function slotOf<T>(): Slot<T> {
-  return { value: null, at: 0, failed: false, inflight: null }
+  return {value: null, at: 0, failed: false, inflight: null}
 }
 
 function readVersion(body: unknown): string | null {
@@ -86,7 +80,7 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
   const cacheIo = options.cacheIo ?? NODE_FILE_IO
   const version = slotOf<string>()
   const prices = slotOf<void>()
-  const books = { book: null as ModelBook | null, failed: false, version: 0 }
+  const books = {book: null as ModelBook | null, failed: false, version: 0}
   let disposed = false
   let cacheSettled = false
   let cacheReads = 0
@@ -94,7 +88,7 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
   const fresh = (at: number): boolean => at !== 0 && now() - at < ttlMs
 
   const readJson = async (url: string): Promise<unknown> => {
-    const response = await fetcher(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+    const response = await fetcher(url, {headers: {accept: 'application/json'}, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)})
     if (!response.ok) throw new Error(`catalog fetch ${response.status}`)
     return response.json()
   }
@@ -111,8 +105,7 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
             version.at = now()
             version.failed = false
             return
-          } catch {
-          }
+          } catch {}
         }
         version.failed = true
         version.at = now()
@@ -148,20 +141,18 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
       books.failed = false
       prices.at = fetchedAt
       books.version++
-    } catch {
-    }
+    } catch {}
   }
 
   const saveBook = async (source: Record<string, unknown>, fetchedAt: number): Promise<void> => {
     if (cachePath === null || Object.keys(source).length === 0) return
     try {
-      await cacheIo.write(cachePath, JSON.stringify({ format: PRICE_BOOK_FORMAT, fetchedAt, source }))
-    } catch {
-    }
+      await cacheIo.write(cachePath, JSON.stringify({format: PRICE_BOOK_FORMAT, fetchedAt, source}))
+    } catch {}
   }
 
   const ensurePrices = (): void => {
-    if (disposed || prices.inflight !== null || books.book !== null && fresh(prices.at)) return
+    if (disposed || prices.inflight !== null || (books.book !== null && fresh(prices.at))) return
     if (books.book === null && books.failed && prices.at !== 0 && now() - prices.at < PRICES_FAILURE_BACKOFF_MS) return
     prices.inflight = (async () => {
       try {
@@ -201,12 +192,12 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
     async version(): Promise<CatalogEntry<string>> {
       ensureVersion()
       if (version.inflight !== null) await version.inflight
-      return { value: version.value, ready: version.value !== null, failed: version.failed, checkedAt: version.at }
+      return {value: version.value, ready: version.value !== null, failed: version.failed, checkedAt: version.at}
     },
     async prices(): Promise<CatalogEntry<void>> {
       ensurePrices()
       if (prices.inflight !== null) await prices.inflight
-      return { value: null, ready: books.book !== null, failed: books.failed, checkedAt: prices.at }
+      return {value: null, ready: books.book !== null, failed: books.failed, checkedAt: prices.at}
     },
     currentVersion(): string | undefined {
       return current
@@ -218,14 +209,12 @@ export function createCatalogService(options: CatalogOptions = {}): CatalogServi
   }
 }
 
-function currentVersionOf(): string | undefined {
+export function currentVersionOf(read: () => string = () => readFileSync(fileURLToPath(import.meta.resolve('@local/dsh-deepseek-context/package.json')), 'utf8')): string | undefined {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('@local/dsh-deepseek-context/package.json')), 'utf8'))
+    const parsed: unknown = JSON.parse(read())
     const version = asRecord(parsed)?.version
-    /* v8 ignore next 1 */
     return typeof version === 'string' && version !== '' ? version : undefined
   } catch {
-    /* v8 ignore next 1 */
     return undefined
   }
 }

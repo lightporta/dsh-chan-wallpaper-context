@@ -30,7 +30,7 @@
 .lc-psec-col { position: relative; display: flex; align-items: flex-end; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 3px 3px 1px 1px; background: transparent; cursor: pointer; outline: 1px dashed transparent; outline-offset: 1px; transition: background-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out), outline-color var(--ds-transition-duration, 0.2s) var(--ds-ease-in-out, ease-in-out); }
 .lc-psec-col:hover, .lc-psec-col-on { background: var(--dsw-alias-interactive-bg-hover); outline-color: var(--dsw-alias-brand-primary); }
 .lc-psec-col:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }
-.lc-psec-stack { display: flex; flex-direction: column-reverse; width: 100%; min-height: 1px; overflow: hidden; border-radius: 2px 2px 0 0; transform-origin: 50% 100%; }
+.lc-psec-stack { display: flex; flex-direction: column-reverse; gap: 0.5px; width: 100%; min-height: 1px; overflow: hidden; border-radius: 2px 2px 0 0; transform-origin: 50% 100%; }
 .lc-psec-seg { flex: 1 1 0; min-height: 0; }
 .lc-psec-down { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; border-radius: 1px; background: var(--dsw-alias-state-error-primary); }
 .lc-psec-skel { height: 52px; gap: 2px; }
@@ -41,6 +41,9 @@
 .lc-psec-stat-tip-head b { color: var(--dsw-alias-label-primary); font-size: 16px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .lc-psec-stat-tip-summary { color: var(--dsw-alias-label-secondary); font-size: 10px; font-weight: 400; line-height: 1.5; text-align: right; }
 .lc-psec-stat-tip-summary i { font-style: normal; }
+.lc-psec-stat-tip-notes { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.lc-psec-stat-tip-warn { color: var(--dsw-alias-state-warn-primary); }
+.lc-psec-stat-warn { display: inline-block; margin-left: 3px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 600; line-height: 14px; font-style: normal; color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); }
 .lc-psec-stat-tip-empty { padding: 12px 0 6px; color: var(--dsw-alias-label-secondary); text-align: center; }
 .lc-psec-rank-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .lc-psec-rank-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; line-height: 16px; }

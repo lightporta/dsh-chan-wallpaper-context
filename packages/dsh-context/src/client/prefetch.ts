@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
-import { retentionOf } from './retention'
-import { asRecord, seatOf } from './services'
-import { detailStoreOf } from './timelineSource'
+import {useEffect} from 'react'
+import {retentionOf} from './retention'
+import {asRecord, seatOf} from './services'
+import {detailStoreOf} from './timelineSource'
 
 const WARM_DELAY_MS = 900
 
@@ -24,9 +24,10 @@ export function scheduleSessionWarm(sessionId: unknown, rev: number | null): voi
   const timer = setTimeout(() => {
     const target = pending.get(sessionId) as PendingWarm
     pending.delete(sessionId)
-    detailStoreOf(sessionId).warm(target.rev)
+    const store = detailStoreOf(sessionId)
+    if (!store.active) store.warm(target.rev)
   }, WARM_DELAY_MS)
-  pending.set(sessionId, { timer, rev })
+  pending.set(sessionId, {timer, rev})
   while (pending.size > MAX_PENDING) {
     const oldest = pending.keys().next().value as string
     const entry = pending.get(oldest) as PendingWarm
@@ -59,7 +60,10 @@ export function useSessionDetailWarm(sessionId: unknown, useProjection: unknown)
   useEffect(() => {
     scheduleSessionWarm(sessionId, warmRev)
   }, [sessionId, warmRev])
-  useEffect(() => () => {
-    if (typeof sessionId === 'string') cancelSessionWarm(sessionId)
-  }, [sessionId])
+  useEffect(
+    () => () => {
+      if (typeof sessionId === 'string') cancelSessionWarm(sessionId)
+    },
+    [sessionId],
+  )
 }

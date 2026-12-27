@@ -1,15 +1,9 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { afterEach, beforeEach, describe, test } from 'vitest'
-import {
-  createOverviewCache,
-  type CacheFs,
-  type CachedSession,
-  type DurableIdentity,
-  type OverviewCache,
-} from '../../src/host/overviewCache'
-import { stableHashOf, type HostSession } from '../../src/host/overviewCorpus'
+import {mkdtemp, mkdir, readFile, readdir, rename, rm, stat, writeFile} from 'node:fs/promises'
+import {join} from 'node:path'
+import {afterEach, beforeEach, describe, test} from 'vitest'
+import {createOverviewCache, type CacheFs, type CachedSession, type DurableIdentity, type OverviewCache} from '../../src/host/overviewCache'
+import {stableHashOf, type HostSession} from '../../src/host/overviewCorpus'
 
 interface Rig {
   root: string
@@ -18,7 +12,7 @@ interface Rig {
   fs: CacheFs
   reads: string[]
   writes: string[]
-  blockWrite: () => { entered: Promise<void>; release: () => void }
+  blockWrite: () => {entered: Promise<void>; release: () => void}
 }
 
 let rig: Rig
@@ -28,14 +22,14 @@ beforeEach(async () => {
   const log = join(root, 'source.jsonl')
   await writeFile(log, 'synthetic')
   const info = await stat(log)
-  const identity = { path: log, sizeBytes: info.size, mtimeMs: info.mtimeMs }
+  const identity = {path: log, sizeBytes: info.size, mtimeMs: info.mtimeMs}
   const reads: string[] = []
   const writes: string[] = []
-  let gated: { entered: () => void; gate: Promise<void>; release: () => void } | null = null
+  let gated: {entered: () => void; gate: Promise<void>; release: () => void} | null = null
   const fs: CacheFs = {
     stat: async path => {
       const value = await stat(path)
-      return { size: value.size, mtimeMs: value.mtimeMs }
+      return {size: value.size, mtimeMs: value.mtimeMs}
     },
     readFile: async path => {
       reads.push(path)
@@ -51,9 +45,15 @@ beforeEach(async () => {
       await writeFile(path, data, 'utf8')
       writes.push(path)
     },
-    rename: async (from, to) => { await rename(from, to) },
-    mkdir: async path => { await mkdir(path, { recursive: true }) },
-    rm: async path => { await rm(path, { force: true }) },
+    rename: async (from, to) => {
+      await rename(from, to)
+    },
+    mkdir: async path => {
+      await mkdir(path, {recursive: true})
+    },
+    rm: async path => {
+      await rm(path, {force: true})
+    },
   }
   rig = {
     root,
@@ -65,16 +65,20 @@ beforeEach(async () => {
     blockWrite: () => {
       let entered!: () => void
       let release!: () => void
-      const enteredPromise = new Promise<void>(resolve => { entered = resolve })
-      const gate = new Promise<void>(resolve => { release = resolve })
-      gated = { entered, gate, release }
-      return { entered: enteredPromise, release }
+      const enteredPromise = new Promise<void>(resolve => {
+        entered = resolve
+      })
+      const gate = new Promise<void>(resolve => {
+        release = resolve
+      })
+      gated = {entered, gate, release}
+      return {entered: enteredPromise, release}
     },
   }
 })
 
 afterEach(async () => {
-  await rm(rig.root, { recursive: true, force: true })
+  await rm(rig.root, {recursive: true, force: true})
 })
 
 function shardOf(id: string): number {
@@ -96,24 +100,20 @@ function sessionOf(id: string, title = `Session ${id}`): HostSession {
     activity: null,
     materialization: {
       asOfSeq: 0,
-      facts: { id, createdAt: 1 },
+      facts: {id, createdAt: 1},
       signature: `sig-${id}`,
       values: {
-        contextTimeline: {
-          ok: true,
-          current: { system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0 },
-          counts: { turns: 0, steps: 0, injects: 0, compactions: 0, prunes: 0 },
-        },
-        contextActivity: { days: {} },
+        contextTimeline: {ok: true, current: {system: 0, tools: 0, user: 0, inject: 0, skill: 0, assistant: 0, tool: 0, total: 0}, counts: {turns: 0, steps: 0, injects: 0, compactions: 0, prunes: 0}},
+        contextActivity: {days: {}},
         title,
-        sessionListMetadata: { blank: false, lastPromptAt: 1 },
+        sessionListMetadata: {blank: false, lastPromptAt: 1},
       },
     },
   }
 }
 
 function recordOf(id: string, title?: string): CachedSession {
-  return { session: sessionOf(id, title), identity: rig.identity }
+  return {session: sessionOf(id, title), identity: rig.identity}
 }
 
 function known(ids: readonly string[]): Map<string, DurableIdentity | null> {
@@ -127,8 +127,8 @@ async function seed(cache: OverviewCache, ids: readonly string[]): Promise<void>
 
 describe('overview cache shards and capacity', () => {
   test('subset loads read only their stable shards and corruption stays isolated', async () => {
-    const cache = createOverviewCache({ path: rig.path, fs: rig.fs })
-    const ids = Array.from({ length: 96 }, (_, index) => `session-${index}`)
+    const cache = createOverviewCache({path: rig.path, fs: rig.fs})
+    const ids = Array.from({length: 96}, (_, index) => `session-${index}`)
     await seed(cache, ids)
     const first = ids[0]
     const other = ids.find(id => shardOf(id) !== shardOf(first))
@@ -149,8 +149,8 @@ describe('overview cache shards and capacity', () => {
   })
 
   test('empty prune rewrites nothing and a later empty prune is also inert', async () => {
-    const cache = createOverviewCache({ path: rig.path, fs: rig.fs })
-    const ids = Array.from({ length: 70 }, (_, index) => `session-${index}`)
+    const cache = createOverviewCache({path: rig.path, fs: rig.fs})
+    const ids = Array.from({length: 70}, (_, index) => `session-${index}`)
     await seed(cache, ids)
     rig.writes.length = 0
     assert.equal(await cache.save([], new Set(ids)), true)
@@ -168,7 +168,7 @@ describe('overview cache shards and capacity', () => {
   })
 
   test('record capacity waits, times out, and recovers after the active batch drains', async () => {
-    const cache = createOverviewCache({ path: rig.path, fs: rig.fs, maxPendingRecords: 1, capacityWaitMs: 20, debounceMs: 60000 })
+    const cache = createOverviewCache({path: rig.path, fs: rig.fs, maxPendingRecords: 1, capacityWaitMs: 20, debounceMs: 60000})
     const gate = rig.blockWrite()
     assert.equal(await cache.save([recordOf('a')]), true)
     const flushing = cache.flush()
@@ -187,7 +187,7 @@ describe('overview cache shards and capacity', () => {
   })
 
   test('an oversized record is accepted alone and a disposed waiter is rejected', async () => {
-    const cache = createOverviewCache({ path: rig.path, fs: rig.fs, maxPendingBytes: 1, capacityWaitMs: 60000, debounceMs: 60000 })
+    const cache = createOverviewCache({path: rig.path, fs: rig.fs, maxPendingBytes: 1, capacityWaitMs: 60000, debounceMs: 60000})
     const gate = rig.blockWrite()
     assert.equal(await cache.save([recordOf('large', '界'.repeat(1000))]), true)
     const flushing = cache.flush()
@@ -202,7 +202,7 @@ describe('overview cache shards and capacity', () => {
   })
 
   test('a multi-record save stops accepting when disposed between records', async () => {
-    const cache = createOverviewCache({ path: rig.path, fs: rig.fs, debounceMs: 60000 })
+    const cache = createOverviewCache({path: rig.path, fs: rig.fs, debounceMs: 60000})
     const saving = cache.save([recordOf('a'), recordOf('b')])
     void cache.dispose()
     assert.equal(await saving, false)
@@ -210,12 +210,11 @@ describe('overview cache shards and capacity', () => {
   })
 
   test('pending records deduplicate by id and debounce is not extended indefinitely', async () => {
-    const cache = createOverviewCache({ path: rig.path, fs: rig.fs, debounceMs: 5 })
+    const cache = createOverviewCache({path: rig.path, fs: rig.fs, debounceMs: 5})
     assert.equal(await cache.save([recordOf('a', 'first')]), true)
     await new Promise(resolve => setTimeout(resolve, 2))
     assert.equal(await cache.save([recordOf('a', '界'), recordOf('b')]), true)
-    for (let i = 0; i < 100 && rig.writes.length === 0; i++)
-      await new Promise(resolve => setTimeout(resolve, 5))
+    for (let i = 0; i < 100 && rig.writes.length === 0; i++) await new Promise(resolve => setTimeout(resolve, 5))
     const loaded = await cache.load(new Set(['a', 'b']), known(['a', 'b']))
     assert.equal(loaded.sessions.get('a')?.title, '界')
     assert.deepEqual([...loaded.sessions.keys()].sort(), ['a', 'b'])
@@ -227,10 +226,10 @@ describe('overview cache shards and capacity', () => {
   test('legacy files are never read and are removed only after a successful flush', async () => {
     const parent = join(rig.root, 'storages', 'dsh-context')
     const path = join(parent, 'overview-cache.v3')
-    await mkdir(parent, { recursive: true })
+    await mkdir(parent, {recursive: true})
     const legacy = ['overview-cache.v1.json', 'overview-cache.v2.json'].map(name => join(parent, name))
-    for (const file of legacy) await writeFile(file, JSON.stringify({ format: 2, sessions: [recordOf('old')] }))
-    const cache = createOverviewCache({ path, fs: rig.fs })
+    for (const file of legacy) await writeFile(file, JSON.stringify({format: 2, sessions: [recordOf('old')]}))
+    const cache = createOverviewCache({path, fs: rig.fs})
     assert.equal((await cache.load(new Set(['old']), known(['old']))).sessions.size, 0)
     for (const file of legacy) assert.equal((await stat(file)).isFile(), true)
     assert.equal(await cache.save([recordOf('new')]), true)
@@ -239,8 +238,13 @@ describe('overview cache shards and capacity', () => {
     void cache.dispose()
 
     for (const file of legacy) await writeFile(file, 'legacy')
-    const failingFs = { ...rig.fs, mkdir: async () => { throw new Error('mkdir failed') } }
-    const failing = createOverviewCache({ path: join(parent, 'other.v3'), fs: failingFs })
+    const failingFs = {
+      ...rig.fs,
+      mkdir: async () => {
+        throw new Error('mkdir failed')
+      },
+    }
+    const failing = createOverviewCache({path: join(parent, 'other.v3'), fs: failingFs})
     await failing.save([recordOf('new')])
     await failing.flush()
     for (const file of legacy) assert.equal((await stat(file)).isFile(), true)
@@ -253,8 +257,12 @@ describe('overview cache shards and capacity', () => {
     const originalRm = Reflect.get(rig.fs, 'rm')
     let entered!: () => void
     let release!: () => void
-    const enteredPromise = new Promise<void>(resolve => { entered = resolve })
-    const gate = new Promise<void>(resolve => { release = resolve })
+    const enteredPromise = new Promise<void>(resolve => {
+      entered = resolve
+    })
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
     let first = true
     rig.fs.rm = async path => {
       if (first && path === legacy) {
@@ -264,7 +272,7 @@ describe('overview cache shards and capacity', () => {
       }
       await originalRm?.(path)
     }
-    const cache = createOverviewCache({ path: rig.path, fs: rig.fs })
+    const cache = createOverviewCache({path: rig.path, fs: rig.fs})
     assert.equal(await cache.save([recordOf('a')]), true)
     const flushing = cache.flush()
     await enteredPromise
@@ -277,7 +285,7 @@ describe('overview cache shards and capacity', () => {
   })
 
   test('loads retry across a batch switch so accepted overlays cannot disappear', async () => {
-    const cache = createOverviewCache({ path: rig.path, fs: rig.fs, debounceMs: 60000 })
+    const cache = createOverviewCache({path: rig.path, fs: rig.fs, debounceMs: 60000})
     await seed(cache, ['a'])
     const initialWrites = rig.writes.length
     assert.equal(await cache.save([recordOf('b')]), true)
@@ -288,8 +296,12 @@ describe('overview cache shards and capacity', () => {
     const originalRead = Reflect.get(rig.fs, 'readFile')
     let releaseRead!: () => void
     let readStarted!: () => void
-    const readGate = new Promise<void>(resolve => { releaseRead = resolve })
-    const readStartedPromise = new Promise<void>(resolve => { readStarted = resolve })
+    const readGate = new Promise<void>(resolve => {
+      releaseRead = resolve
+    })
+    const readStartedPromise = new Promise<void>(resolve => {
+      readStarted = resolve
+    })
     let pause = true
     rig.fs.readFile = async path => {
       if (pause) {

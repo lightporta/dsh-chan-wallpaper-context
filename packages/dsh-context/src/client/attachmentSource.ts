@@ -1,9 +1,9 @@
-import { previewAddressOf } from './fileActivity'
-import type { AttachmentRef } from '../shared/attachment'
-import { ATTACHMENT_ROUTE } from './apiRoutes'
-import { trimRetentionMap } from './retention'
-import { postRouteQuietly } from './route'
-import { asRecord, openResourceVia, type AttachmentLocator, type AttachmentOpener, type ClientCtx } from './services'
+import type {AttachmentRef} from '../shared/attachment'
+import {ATTACHMENT_ROUTE} from './apiRoutes'
+import {previewAddressOf} from './fileActivity'
+import {trimRetentionMap} from './retention'
+import {postRouteQuietly} from './route'
+import {asRecord, openResourceVia, type AttachmentLocator, type AttachmentOpener, type ClientCtx} from './services'
 
 const paths = new Map<string, string>()
 
@@ -22,7 +22,7 @@ export function makeAttachmentLocator(sessionId: string | undefined): Attachment
     const key = attachment.attachmentId
     const cached = paths.get(key)
     if (cached !== undefined) return cached
-    const path = await postRouteQuietly(ATTACHMENT_ROUTE, { sessionId, attachmentId: key }, pathOfValue)
+    const path = await postRouteQuietly(ATTACHMENT_ROUTE, {sessionId, attachmentId: key}, pathOfValue)
     if (path === null) return null
     paths.set(key, path)
     trimRetentionMap(paths, 'attachmentPaths')
@@ -30,11 +30,7 @@ export function makeAttachmentLocator(sessionId: string | undefined): Attachment
   }
 }
 
-export function makeAttachmentOpener(
-  ctx: ClientCtx,
-  sessionId: string | undefined,
-  workspace: string | undefined,
-): AttachmentOpener | undefined {
+export function makeAttachmentOpener(ctx: ClientCtx, sessionId: string | undefined, workspace: string | undefined): AttachmentOpener | undefined {
   const locate = makeAttachmentLocator(sessionId)
   const openPreview = openResourceVia(ctx)
   if (locate === undefined || openPreview === undefined) return undefined

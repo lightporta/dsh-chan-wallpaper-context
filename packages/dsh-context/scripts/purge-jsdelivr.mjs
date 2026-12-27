@@ -1,6 +1,6 @@
-import { readFileSync, statSync } from 'node:fs'
+import {readFileSync, statSync} from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {fileURLToPath} from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2).filter(arg => arg !== '--')
@@ -11,7 +11,7 @@ if (args.length === 0) {
 }
 
 const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
-const repository = typeof manifest.repository === 'string' ? manifest.repository : manifest.repository?.url ?? ''
+const repository = typeof manifest.repository === 'string' ? manifest.repository : (manifest.repository?.url ?? '')
 const repoMatch = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/u.exec(repository)
 if (!repoMatch) {
   console.error(`cannot resolve a GitHub repository from package.json repository: ${repository || '(missing)'}`)
@@ -31,7 +31,7 @@ for (const arg of args) {
   }
   let isFile = false
   try {
-    isFile = statSync(absolute, { throwIfNoEntry: false })?.isFile() === true
+    isFile = statSync(absolute, {throwIfNoEntry: false})?.isFile() === true
   } catch {}
   if (!isFile) {
     console.error(`not a file: ${arg}`)
@@ -42,13 +42,13 @@ for (const arg of args) {
   const endpoint = `https://purge.jsdelivr.net/gh/${owner}/${repo}@${ref}/${file.split('/').map(encodeURIComponent).join('/')}`
   let response
   try {
-    response = await fetch(endpoint, { headers: { accept: 'application/json' } })
+    response = await fetch(endpoint, {headers: {accept: 'application/json'}})
   } catch (error) {
     console.error(`purge failed for ${file}: ${error.message}`)
     failed = true
     continue
   }
-  let text = ''
+  let text
   try {
     text = await response.text()
   } catch (error) {

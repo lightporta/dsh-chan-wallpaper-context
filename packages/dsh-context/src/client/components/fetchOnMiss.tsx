@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { trimRetentionMap } from '../retention'
-import type { Translate } from '../i18n'
+import {useEffect, useState, type ReactNode} from 'react'
+import type {Translate} from '../i18n'
+import {trimRetentionMap} from '../retention'
 
 export type FetchMissState = 'idle' | 'loading' | 'absent' | 'failed'
 
@@ -25,16 +25,10 @@ const RETRY_LIMIT = 3
 
 const MISS_VALUES_SCOPE = 'contentMissValues'
 
-export function useFetchOnMiss<T>(
-  key: number | null,
-  fetcher: Fetcher<T> | undefined,
-  warn: string,
-  scope?: string,
-): FetchOnMiss<T> {
+export function useFetchOnMiss<T>(key: number | null, fetcher: Fetcher<T> | undefined, warn: string, scope?: string): FetchOnMiss<T> {
   const scopeKey = scope ?? ''
-  const [store, setStore] = useState<MissStore<T>>(() => ({ scope: scopeKey, fetcher, values: new Map(), state: 'idle' }))
-  if (store.scope !== scopeKey || store.fetcher !== fetcher)
-    setStore({ scope: scopeKey, fetcher, values: new Map(), state: 'idle' })
+  const [store, setStore] = useState<MissStore<T>>(() => ({scope: scopeKey, fetcher, values: new Map(), state: 'idle'}))
+  if (store.scope !== scopeKey || store.fetcher !== fetcher) setStore({scope: scopeKey, fetcher, values: new Map(), state: 'idle'})
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (key === null || fetcher === undefined || store.values.has(key)) return
@@ -42,29 +36,32 @@ export function useFetchOnMiss<T>(
     let timer: ReturnType<typeof setTimeout> | null = null
     let failures = 0
     const attemptRead = (): void => {
-      setStore(prev => ({ ...prev, state: 'loading' }))
-      fetcher(key).then(value => {
-        if (!live) return
-        if (value === null) {
-          setStore(prev => ({ ...prev, state: 'absent' }))
-          return
-        }
-        setStore(prev => {
-          const values = new Map(prev.values)
-          values.set(key, value)
-          trimRetentionMap(values, MISS_VALUES_SCOPE)
-          return { ...prev, values, state: 'idle' }
-        })
-      }, (error: unknown) => {
-        if (!live) return
-        console.warn(warn, error)
-        failures++
-        if (failures > RETRY_LIMIT) {
-          setStore(prev => ({ ...prev, state: 'failed' }))
-          return
-        }
-        timer = setTimeout(attemptRead, RETRY_MS * 2 ** (failures - 1))
-      })
+      setStore(prev => ({...prev, state: 'loading'}))
+      fetcher(key).then(
+        value => {
+          if (!live) return
+          if (value === null) {
+            setStore(prev => ({...prev, state: 'absent'}))
+            return
+          }
+          setStore(prev => {
+            const values = new Map(prev.values)
+            values.set(key, value)
+            trimRetentionMap(values, MISS_VALUES_SCOPE)
+            return {...prev, values, state: 'idle'}
+          })
+        },
+        (error: unknown) => {
+          if (!live) return
+          console.warn(warn, error)
+          failures++
+          if (failures > RETRY_LIMIT) {
+            setStore(prev => ({...prev, state: 'failed'}))
+            return
+          }
+          timer = setTimeout(attemptRead, RETRY_MS * 2 ** (failures - 1))
+        },
+      )
     }
     attemptRead()
     return () => {
@@ -76,19 +73,13 @@ export function useFetchOnMiss<T>(
     values: store.values,
     state: store.state,
     retry: () => {
-      setStore(prev => ({ ...prev, state: 'loading' }))
+      setStore(prev => ({...prev, state: 'loading'}))
       setAttempt(current => current + 1)
     },
   }
 }
 
-export function fetchMissNote(
-  t: Translate,
-  fetcher: unknown,
-  state: FetchMissState,
-  onRetry: () => void,
-  emptyKey: 'browser.noContent' | 'browser.headerMetaOnly',
-): ReactNode {
+export function fetchMissNote(t: Translate, fetcher: unknown, state: FetchMissState, onRetry: () => void, emptyKey: 'browser.noContent' | 'browser.headerMetaOnly'): ReactNode {
   if (fetcher === undefined) return t(emptyKey)
   if (state === 'absent') return t('browser.notInLog')
   if (state === 'failed') {

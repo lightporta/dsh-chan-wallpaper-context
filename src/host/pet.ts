@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { createServer, get as httpGet } from 'node:http'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +17,7 @@ export interface PetLaunchSpec {
   command: string
   args: string[]
   env: Record<string, string | undefined>
+  useShell?: boolean
 }
 
 const SUPPORTED_PLATFORMS = new Set(['darwin', 'win32', 'linux'])
@@ -30,6 +31,7 @@ let bootstrapInFlight = false
 let lastEventWriteAt = 0
 let pendingEventTimer: ReturnType<typeof setTimeout> | null = null
 let queuedLiveEvent: PetLiveEvent | null = null
+let commandSeqCounter = Date.now()
 
 const MIN_EVENT_WRITE_INTERVAL_MS = 180
 
@@ -48,6 +50,10 @@ export function isSupportedPetPlatform(platform = process.platform): boolean {
   return SUPPORTED_PLATFORMS.has(platform)
 }
 
+export function petControlsMode(platform = process.platform): 'native' | 'dsh-only' {
+  return platform === 'darwin' ? 'native' : 'dsh-only'
+}
+
 /** Headless Linux guard: avoid crash-loops on SSH/container hosts without X11/Wayland. */
 export function hasGraphicalDisplay(
   platform = process.platform,
@@ -64,11 +70,6 @@ export function shouldForceXWayland(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
   return platform === 'linux' && Boolean(env.WAYLAND_DISPLAY) && Boolean(env.DISPLAY)
-}
-
-/** Windows PATH shims are usually `electron.cmd`, which Node can only spawn through a shell. */
-export function shouldSpawnThroughShell(command: string, platform = process.platform): boolean {
-  return platform === 'win32' && /\.(?:cmd|bat)$/i.test(command)
 }
 
 /** Resolve OS-appropriate persistent configuration directory for the desktop pet. */
@@ -142,6 +143,10 @@ function findElectronOnPath(platform = process.platform, env: Record<string, str
   return null
 }
 
+function requiresWindowsCmdShell(command: string, platform: string): boolean {
+  return platform === 'win32' && /\.(cmd|bat)$/i.test(command)
+}
+
 /**
  * Determine how to spawn the desktop pet across macOS, Windows, and Linux.
  * - macOS prefers the tiny bundled native AppKit `DSHChanPet.app`, falling back to Electron.
@@ -208,12 +213,16 @@ export function resolvePetLaunchSpec(options: {
   }
   args.push(entryScript)
 
-  return {
+  const spec: PetLaunchSpec = {
     kind: 'electron',
     command: electronBin,
     args,
     env: sanitizeElectronEnv(env, baseExtra),
   }
+  if (requiresWindowsCmdShell(electronBin, platform)) {
+    spec.useShell = true
+  }
+  return spec
 }
 
 /**
@@ -262,19 +271,67 @@ function ensurePortableElectron(dataDir: string, onReady: () => void): void {
   })
 }
 
-function readControl(): Record<string, unknown> {
+function readJsonFile(file: string): Record<string, unknown> {
   try {
-    const value = JSON.parse(readFileSync(join(petDataDir(), 'control.json'), 'utf8')) as unknown
+    const value = JSON.parse(readFileSync(file, 'utf8')) as unknown
     return value !== null && typeof value === 'object' ? value as Record<string, unknown> : {}
   } catch {
     return {}
   }
 }
 
+function readControl(): Record<string, unknown> {
+  return readJsonFile(join(petDataDir(), 'control.json'))
+}
+
+function readNativeState(): Record<string, unknown> {
+  return readJsonFile(join(petDataDir(), 'state.json'))
+}
+
 function writeControl(patch: Record<string, unknown>): Record<string, unknown> {
+  const dir = petDataDir()
+  const target = join(dir, 'control.json')
+  const tmp = join(dir, `control.json.tmp.${process.pid}`)
   const next = { ...CONTROL_DEFAULTS, ...readControl(), ...patch, revision: Date.now() }
-  writeFileSync(join(petDataDir(), 'control.json'), JSON.stringify(next))
+  try {
+    writeFileSync(tmp, JSON.stringify(next))
+    renameSync(tmp, target)
+  } catch {
+    writeFileSync(target, JSON.stringify(next))
+  }
   return next
+}
+
+function nextCommandSeq(): number {
+  const now = Date.now()
+  commandSeqCounter = now > commandSeqCounter ? now : commandSeqCounter + 1
+  return commandSeqCounter
+}
+
+function forwardToNativePort(pathWithQuery: string): void {
+  try {
+    if (typeof httpGet !== 'function') return
+    const req = httpGet(`http://127.0.0.1:47831${pathWithQuery}`, res => { res.resume() })
+    req.on('error', () => {})
+  } catch {
+  }
+}
+
+function composedPetState(): Record<string, unknown> {
+  const ctrl = readControl()
+  const native = readNativeState()
+  const isRunning = child !== null || native.running === true
+  const visible = isRunning ? (typeof ctrl.visible === 'boolean' ? ctrl.visible : (typeof native.visible === 'boolean' ? native.visible : true)) : false
+  return {
+    ...CONTROL_DEFAULTS,
+    ...native,
+    ...ctrl,
+    visible,
+    running: isRunning,
+    bootstrapping: bootstrapInFlight,
+    platform: process.platform,
+    controlsMode: petControlsMode(),
+  }
 }
 
 /** Push a live DSH session / context-pressure event to the desktop pet on macOS, Windows, or Linux. */
@@ -344,7 +401,7 @@ export function startDesktopPet(initiallyVisible = true): void {
         env: spec.env,
         detached: false,
         windowsHide: true,
-        shell: shouldSpawnThroughShell(spec.command),
+        shell: Boolean(spec.useShell),
         stdio: 'ignore',
       }) as unknown as ExitProcess
     } catch {
@@ -368,53 +425,152 @@ export function startDesktopPet(initiallyVisible = true): void {
   launch()
 }
 
-function queryValue(rawUrl: string | undefined, key: string): string | null {
-  if (!rawUrl) return null
+function queryParams(rawUrl: string | undefined): URLSearchParams {
+  if (!rawUrl) return new URLSearchParams()
   const qIndex = rawUrl.indexOf('?')
-  if (qIndex === -1) return null
-  const params = new URLSearchParams(rawUrl.slice(qIndex + 1))
-  return params.get(key)
+  return qIndex === -1 ? new URLSearchParams() : new URLSearchParams(rawUrl.slice(qIndex + 1))
 }
 
-/** Host-side recovery endpoint on macOS, Windows, and Linux (`127.0.0.1:47832`). */
+function parseBool(raw: string | null): boolean | null {
+  if (raw === 'true' || raw === '1') return true
+  if (raw === 'false' || raw === '0') return false
+  return null
+}
+
+/**
+ * Authoritative Host-side Desktop Pet Control Server (`127.0.0.1:47832`).
+ * Powers all built-in DSH Desktop Pet controls on Windows, Linux, and macOS.
+ */
 export function startPetControlServer(): void {
   if (!isSupportedPetPlatform() || controlServer) return
   controlServer = createServer((req, res) => {
-    const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }
-    const path = (req.url ?? '/').split('?')[0]
-    if (path === '/show') {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Private-Network': 'true',
+      'Cache-Control': 'no-store',
+    }
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, headers)
+      res.end('')
+      return
+    }
+    const rawUrl = req.url ?? '/'
+    const path = rawUrl.split('?')[0] ?? '/'
+    const params = queryParams(rawUrl)
+
+    const ensureLaunchedAndVisible = () => {
       writeControl({ visible: true, running: true })
       startDesktopPet(true)
       if (!child && launchNative && !retryTimer) launchNative()
+      forwardToNativePort('/show')
+    }
+
+    if (path === '/show') {
+      ensureLaunchedAndVisible()
       res.writeHead(200, headers)
-      res.end('{"ok":true}')
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
       return
     }
     if (path === '/hide') {
       writeControl({ visible: false })
+      forwardToNativePort('/hide')
       res.writeHead(200, headers)
-      res.end('{"ok":true}')
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
+      return
+    }
+    if (path === '/toggle') {
+      const cur = composedPetState()
+      if (cur.visible === true) {
+        writeControl({ visible: false })
+        forwardToNativePort('/hide')
+      } else {
+        ensureLaunchedAndVisible()
+      }
+      res.writeHead(200, headers)
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
       return
     }
     if (path === '/quit') {
       writeControl({ visible: false, running: false })
+      forwardToNativePort('/quit')
       if (child) {
         try { child.kill() } catch {}
         child = null
       }
       res.writeHead(200, headers)
-      res.end('{"ok":true}')
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
       return
     }
     if (path === '/language') {
-      const value = queryValue(req.url, 'value') === 'en' ? 'en' : 'zh'
+      const value = params.get('value') === 'en' ? 'en' : 'zh'
       writeControl({ language: value })
+      forwardToNativePort(`/language?value=${value}`)
       res.writeHead(200, headers)
-      res.end('{"ok":true}')
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
+      return
+    }
+    if (path === '/scale') {
+      const raw = Number(params.get('value'))
+      if (Number.isFinite(raw)) {
+        const clamped = Math.max(0.55, Math.min(2.0, raw))
+        writeControl({ scale: clamped })
+        forwardToNativePort(`/scale?value=${clamped}`)
+      }
+      res.writeHead(200, headers)
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
+      return
+    }
+    if (path === '/expression') {
+      const raw = (params.get('value') || 'auto').replace(/[^a-zA-Z0-9_-]/g, '') || 'auto'
+      writeControl({ expression: raw })
+      forwardToNativePort(`/expression?value=${raw}`)
+      res.writeHead(200, headers)
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
+      return
+    }
+    if (path === '/flags') {
+      const patch: Record<string, unknown> = {}
+      for (const key of ['topmost', 'workStatusEnabled', 'roamEnabled', 'soundEnabled'] as const) {
+        const parsed = parseBool(params.get(key))
+        if (parsed !== null) patch[key] = parsed
+      }
+      if (Object.keys(patch).length > 0) {
+        writeControl(patch)
+        forwardToNativePort(`/flags?${params.toString()}`)
+      }
+      res.writeHead(200, headers)
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
+      return
+    }
+    if (path === '/action') {
+      const act = (params.get('value') || '').replace(/[^a-zA-Z0-9:_-]/g, '')
+      if (act) {
+        ensureLaunchedAndVisible()
+        writeControl({
+          visible: true,
+          running: true,
+          command: { seq: nextCommandSeq(), type: 'action', value: act, ts: Date.now() },
+        })
+        forwardToNativePort(`/action?value=${act}`)
+      }
+      res.writeHead(200, headers)
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
+      return
+    }
+    if (path === '/reset') {
+      writeControl({
+        command: { seq: nextCommandSeq(), type: 'reset', ts: Date.now() },
+      })
+      forwardToNativePort('/reset')
+      res.writeHead(200, headers)
+      res.end(JSON.stringify({ ok: true, state: composedPetState() }))
       return
     }
     res.writeHead(200, headers)
-    res.end(JSON.stringify(readControl()))
+    res.end(JSON.stringify(composedPetState()))
   })
   controlServer.on('error', () => {})
   controlServer.listen(47832, '127.0.0.1', () => {})

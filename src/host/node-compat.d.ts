@@ -56,6 +56,10 @@ declare module 'node:http' {
     close(callback?: () => void): void
   }
   export function createServer(handler: (req: IncomingMessage, res: ServerResponse) => void): Server
+  export function get(url: string, callback: (res: IncomingMessage) => void): {
+    on(event: string, callback: (err?: unknown) => void): void
+    destroy(err?: unknown): void
+  }
 }
 
 declare module 'node:https' {

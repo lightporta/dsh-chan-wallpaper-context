@@ -1,10 +1,8 @@
-import { BLOCK_OVERHEAD, CHARS_PER_TOKEN, ROLE_OVERHEAD, estimateTextTokens } from '../shared/estimate'
-import { estimateImageTokens } from '../shared/imageTokens'
+import {BLOCK_OVERHEAD, CHARS_PER_TOKEN, ROLE_OVERHEAD, estimateTextTokens} from '../shared/estimate'
+import {estimateImageTokens} from '../shared/imageTokens'
 
 export function estimateToolsTotal(tools: unknown[]): number {
-  return tools.length > 0
-    ? Math.ceil(JSON.stringify(tools).length / CHARS_PER_TOKEN) + BLOCK_OVERHEAD
-    : 0
+  return tools.length > 0 ? Math.ceil(JSON.stringify(tools).length / CHARS_PER_TOKEN) + BLOCK_OVERHEAD : 0
 }
 
 export interface ContentBlock {
@@ -14,14 +12,15 @@ export interface ContentBlock {
   arguments?: string
   content?: ContentBlock[]
   callId?: string
-  attachment?: { width?: unknown; height?: unknown } | null
+  attachment?: {width?: unknown; height?: unknown} | null
 }
 
-const textBlockPrice = (block: ContentBlock): number => estimateTextTokens(block.text || '')
+const textBlockPrice = (block: ContentBlock): number => estimateTextTokens(typeof block.text === 'string' ? block.text : '')
 
 const callBlockPrice = (block: ContentBlock): number =>
-  Math.ceil((block.name || '').length / CHARS_PER_TOKEN)
-  + Math.ceil((block.arguments || '').length / CHARS_PER_TOKEN) + BLOCK_OVERHEAD
+  Math.ceil((typeof block.name === 'string' ? block.name : '').length / CHARS_PER_TOKEN) +
+  Math.ceil((typeof block.arguments === 'string' ? block.arguments : '').length / CHARS_PER_TOKEN) +
+  BLOCK_OVERHEAD
 
 function sumBlocks(blocks: unknown, type: string, price: (block: ContentBlock) => number): number {
   let tokens = 0
@@ -53,10 +52,7 @@ function estimateBlocks(blocks: unknown): number {
         break
       case 'image': {
         const ref = block.attachment
-        const priced = ref !== null && typeof ref === 'object'
-          && typeof ref.width === 'number' && typeof ref.height === 'number'
-          ? estimateImageTokens(ref.width, ref.height)
-          : null
+        const priced = ref !== null && typeof ref === 'object' && typeof ref.width === 'number' && typeof ref.height === 'number' ? estimateImageTokens(ref.width, ref.height) : null
         tokens += (priced ?? Math.ceil(JSON.stringify(block).length / CHARS_PER_TOKEN)) + BLOCK_OVERHEAD
         break
       }
@@ -79,10 +75,8 @@ export function estimateAnswerTokens(blocks: unknown): number {
   return sumBlocks(blocks, 'text', textBlockPrice)
 }
 
-export function estimateMessage(message: { content?: ContentBlock[] } | undefined | null, emptyIsZero = false): number {
-  if (emptyIsZero && (message === null || message === undefined
-    || !Array.isArray(message.content) || message.content.length === 0))
-    return 0
+export function estimateMessage(message: {content?: ContentBlock[]} | undefined | null, emptyIsZero = false): number {
+  if (emptyIsZero && (message === null || message === undefined || !Array.isArray(message.content) || message.content.length === 0)) return 0
   return estimateBlocks(message?.content) + ROLE_OVERHEAD
 }
 
@@ -107,8 +101,7 @@ export function firstText(blocks: unknown): string {
   for (const item of blocks) {
     if (item === null || typeof item !== 'object') continue
     const b = item as ContentBlock
-    if (b.type === 'text' && typeof b.text === 'string' && b.text.trim() !== '')
-      return b.text.replace(/\s+/g, ' ').trim().slice(0, 80)
+    if (b.type === 'text' && typeof b.text === 'string' && b.text.trim() !== '') return b.text.replace(/\s+/g, ' ').trim().slice(0, 80)
   }
   return ''
 }
@@ -130,12 +123,15 @@ export interface MessageSource {
   name?: string
   plugin?: string
   summary?: string
-  sections?: ({ name?: string } | null)[]
-  changes?: ({ path?: string } | null)[]
+  sections?: ({name?: string} | null)[]
+  changes?: ({path?: string} | null)[]
   senderSessionId?: string
   senderId?: string
   senderName?: string
-  references?: ({ sessionId?: string; label?: string } | null)[]
+  references?: ({sessionId?: string; label?: string} | null)[]
+  entries?: unknown
+  update?: boolean
+  incomplete?: boolean
 }
 
 export function injectionSourceName(source: MessageSource | null | undefined): string {
@@ -154,7 +150,5 @@ export function injectionSourceName(source: MessageSource | null | undefined): s
 }
 
 export function isInjection(source: MessageSource | null | undefined): source is MessageSource {
-  return source !== null && source !== undefined
-    && (typeof source.kind === 'string' && source.kind !== '' && source.kind !== 'user'
-      || typeof source.form === 'string')
+  return source !== null && source !== undefined && ((typeof source.kind === 'string' && source.kind !== '' && source.kind !== 'user') || typeof source.form === 'string')
 }

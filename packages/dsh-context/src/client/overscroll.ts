@@ -1,4 +1,4 @@
-import { isVerticalWheel, wheelDeltaPx } from './wheel'
+import {isVerticalWheel, wheelDeltaPx} from './wheel'
 
 export function containHorizontalOverscroll(el: HTMLElement): () => void {
   const onWheel = (e: WheelEvent): void => {
@@ -7,8 +7,10 @@ export function containHorizontalOverscroll(el: HTMLElement): () => void {
     const atEnd = e.deltaX > 0 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
     if (atStart || atEnd) e.preventDefault()
   }
-  el.addEventListener('wheel', onWheel, { passive: false })
-  return () => { el.removeEventListener('wheel', onWheel) }
+  el.addEventListener('wheel', onWheel, {passive: false})
+  return () => {
+    el.removeEventListener('wheel', onWheel)
+  }
 }
 
 export function panByWheel(el: HTMLElement, e: WheelEvent, max: number): void {
@@ -30,8 +32,10 @@ export function wheelScrollHorizontally(el: HTMLElement, target: HTMLElement): (
     e.preventDefault()
     panByWheel(el, e, max)
   }
-  target.addEventListener('wheel', onWheel, { passive: false })
-  return () => { target.removeEventListener('wheel', onWheel) }
+  target.addEventListener('wheel', onWheel, {passive: false})
+  return () => {
+    target.removeEventListener('wheel', onWheel)
+  }
 }
 
 export function wheelScrollVertically(el: HTMLElement, target: HTMLElement): () => void {
@@ -40,10 +44,12 @@ export function wheelScrollVertically(el: HTMLElement, target: HTMLElement): () 
     const max = el.scrollHeight - el.clientHeight
     if (max <= SCROLL_SPACER_PX) return
     const delta = wheelDeltaPx(e.deltaY, e.deltaMode, el.clientHeight)
-    if (delta < 0 && el.scrollTop <= 0 || delta > 0 && el.scrollTop >= max - SCROLL_SPACER_PX) return
+    if ((delta < 0 && el.scrollTop <= 0) || (delta > 0 && el.scrollTop >= max - SCROLL_SPACER_PX)) return
     e.preventDefault()
     el.scrollTop = Math.max(0, Math.min(el.scrollTop + delta, max))
   }
-  target.addEventListener('wheel', onWheel, { passive: false })
-  return () => { target.removeEventListener('wheel', onWheel) }
+  target.addEventListener('wheel', onWheel, {passive: false})
+  return () => {
+    target.removeEventListener('wheel', onWheel)
+  }
 }

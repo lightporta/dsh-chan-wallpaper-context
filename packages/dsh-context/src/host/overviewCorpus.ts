@@ -1,21 +1,12 @@
-import type { Context } from '@deepseek-ai/cordis'
-import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
-import { mergeCostUsage } from '../shared/pricing'
-import type {
-  ActivityDay,
-  ActivityTally,
-  ContextActivity,
-  SessionCostUsage,
-  Snapshot,
-  TimingDay,
-  TimingTotals,
-  TokenPartTotals,
-} from '../shared/types'
-import type { CachedSnapshotFace, SnapshotProjectionsFace } from './faces'
-import { asRecord } from './record'
-import { activityOf, currentOf, numOf, optionalNumOf, timingDaysOf, timingOf, tokenDaysOf } from './overviewDecode'
-import { contextActivitySchema } from './activity'
-import { contextTimelineSchema } from './timeline'
+import type {Context} from '@deepseek-ai/cordis'
+import {workspaceTitleOf} from '@deepseek-ai/dsh-util-workspace-path'
+import {mergeCostUsage} from '../shared/pricing'
+import type {ActivityDay, ActivityTally, ContextActivity, SessionCostUsage, Snapshot, TimingDay, TimingTotals, TokenPartTotals} from '../shared/types'
+import {contextActivitySchema} from './activity'
+import type {CachedSnapshotFace, SnapshotProjectionsFace} from './faces'
+import {activityOf, currentOf, numOf, optionalNumOf, timingDaysOf, timingOf, tokenDaysOf} from './overviewDecode'
+import {asRecord} from './record'
+import {contextTimelineSchema} from './timeline'
 
 const OVERVIEW_KEYS = new Set<string>(['contextTimeline', 'contextActivity', 'title', 'sessionListMetadata'])
 
@@ -128,9 +119,9 @@ export function headerFactsOf(header: Record<string, unknown>): HeaderFacts | nu
   return {
     id: header.id,
     createdAt,
-    ...typeof header.cwd === 'string' && header.cwd !== '' ? { cwd: header.cwd } : {},
-    ...typeof header.parentSession === 'string' && header.parentSession !== '' ? { parentSession: header.parentSession } : {},
-    ...header.origin === 'subagent' ? { origin: 'subagent' as const } : {},
+    ...(typeof header.cwd === 'string' && header.cwd !== '' ? {cwd: header.cwd} : {}),
+    ...(typeof header.parentSession === 'string' && header.parentSession !== '' ? {parentSession: header.parentSession} : {}),
+    ...(header.origin === 'subagent' ? {origin: 'subagent' as const} : {}),
   }
 }
 
@@ -156,18 +147,11 @@ function sessionSeqOf(session: unknown): number {
   return typeof seq === 'number' && Number.isFinite(seq) ? seq : -1
 }
 
-export function corpusRevisionOf(
-  listed: unknown,
-  getSession: ((id: string) => unknown) | undefined,
-  backfillVersion: number,
-): string {
+export function corpusRevisionOf(listed: unknown, getSession: ((id: string) => unknown) | undefined, backfillVersion: number): string {
   return corpusOf(listed, getSession, backfillVersion).revision
 }
 
-export function scanEntriesOf(
-  listed: unknown,
-  getSession: ((id: string) => unknown) | undefined,
-): ScanEntry[] {
+export function scanEntriesOf(listed: unknown, getSession: ((id: string) => unknown) | undefined): ScanEntry[] {
   if (!Array.isArray(listed)) return []
   const entries: ScanEntry[] = []
   for (const record of listed) {
@@ -181,34 +165,26 @@ export function scanEntriesOf(
     const declaredLive = data.live === true
     const live = declaredLive && session !== undefined
     if (!live && facts.cwd === undefined) continue
-    entries.push({ id: facts.id, header: rawHeader, facts, live, session, signature: '' })
+    entries.push({id: facts.id, header: rawHeader, facts, live, session, signature: ''})
   }
-  entries.sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
+  entries.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
   return entries
 }
 
-export function signaturesOf(
-  entries: readonly ScanEntry[],
-  coldSignatureOf: (entry: ScanEntry) => string,
-): string {
+export function signaturesOf(entries: readonly ScanEntry[], coldSignatureOf: (entry: ScanEntry) => string): string {
   for (const entry of entries) {
-    entry.signature = `${entry.id}\u0000${entry.facts.createdAt}\u0000${entry.facts.origin ?? ''}\u0000${
-      entry.live ? `L${sessionSeqOf(entry.session)}` : coldSignatureOf(entry)}`
+    entry.signature = `${entry.id}\u0000${entry.facts.createdAt}\u0000${entry.facts.origin ?? ''}\u0000${entry.live ? `L${sessionSeqOf(entry.session)}` : coldSignatureOf(entry)}`
   }
   return revisionOf(entries.map(entry => entry.signature))
 }
 
-export function corpusOf(
-  listed: unknown,
-  getSession: ((id: string) => unknown) | undefined,
-  backfillVersion: number,
-): CorpusScan {
+export function corpusOf(listed: unknown, getSession: ((id: string) => unknown) | undefined, backfillVersion: number): CorpusScan {
   const entries = scanEntriesOf(listed, getSession)
-  return { entries, revision: signaturesOf(entries, () => `C${backfillVersion}`) }
+  return {entries, revision: signaturesOf(entries, () => `C${backfillVersion}`)}
 }
 
 export function workspaceOf(ctx: Context): WorkspaceState {
-  const empty: WorkspaceState = { archived: new Set(), groups: new Map(), titles: [], signature: '' }
+  const empty: WorkspaceState = {archived: new Set(), groups: new Map(), titles: [], signature: ''}
   const registry = asRecord(ctx.get('workspaceRegistry'))
   if (registry === null) return empty
   const titles: string[] = []
@@ -222,8 +198,7 @@ export function workspaceOf(ctx: Context): WorkspaceState {
         const title = typeof workspace?.title === 'string' && workspace.title !== '' ? workspace.title : undefined
         if (title === undefined || !Array.isArray(workspace?.sessionIds)) continue
         titles.push(title)
-        for (const id of workspace.sessionIds)
-          if (typeof id === 'string' && id !== '' && !groups.has(id)) groups.set(id, title)
+        for (const id of workspace.sessionIds) if (typeof id === 'string' && id !== '' && !groups.has(id)) groups.set(id, title)
       }
     }
   } catch {
@@ -233,18 +208,13 @@ export function workspaceOf(ctx: Context): WorkspaceState {
   try {
     const value: unknown = registry.archivedSessionIds
     if (Array.isArray(value)) {
-      for (const id of value)
-        if (typeof id === 'string' && id !== '') archived.add(id)
+      for (const id of value) if (typeof id === 'string' && id !== '') archived.add(id)
     }
   } catch {
-    return { archived, groups, titles, signature: revisionOf([titles.join('\u0001'), [...groups].map(([id, title]) => `${id}\u0000${title}`).join('\u0001')]) }
+    return {archived, groups, titles, signature: revisionOf([titles.join('\u0001'), [...groups].map(([id, title]) => `${id}\u0000${title}`).join('\u0001')])}
   }
-  const signature = revisionOf([
-    titles.join('\u0001'),
-    [...groups].map(([id, title]) => `${id}\u0000${title}`).join('\u0001'),
-    [...archived].sort().join('\u0001'),
-  ])
-  return { archived, groups, titles, signature }
+  const signature = revisionOf([titles.join('\u0001'), [...groups].map(([id, title]) => `${id}\u0000${title}`).join('\u0001'), [...archived].sort().join('\u0001')])
+  return {archived, groups, titles, signature}
 }
 
 function timelineOf(value: unknown): HostTimeline | null {
@@ -252,7 +222,7 @@ function timelineOf(value: unknown): HostTimeline | null {
   if (data === null) return null
   const current = currentOf(data.current)
   const counts = asRecord(data.counts)
-  const timeline: HostTimeline = { current, total: current?.total ?? 0, turns: counts === null ? 0 : numOf(counts.turns) }
+  const timeline: HostTimeline = {current, total: current?.total ?? 0, turns: counts === null ? 0 : numOf(counts.turns)}
   const steps = counts === null ? undefined : optionalNumOf(counts.steps)
   if (steps !== undefined) timeline.steps = steps
   const contextWindow = optionalNumOf(data.contextWindow)
@@ -285,38 +255,24 @@ function titleOf(value: unknown, cwd: string | undefined, id: string): string {
   return id
 }
 
-function sessionOf(
-  entry: ScanEntry,
-  cache: CachedSnapshotFace | undefined,
-  projections: SnapshotProjectionsFace,
-): { session: HostSession; cacheable: boolean } {
+function sessionOf(entry: ScanEntry, cache: CachedSnapshotFace | undefined, projections: SnapshotProjectionsFace): {session: HostSession; cacheable: boolean} {
   let values: Record<string, unknown> | null
-  let block: { values?: unknown; asOfSeq?: unknown } | undefined
+  let block: {values?: unknown; asOfSeq?: unknown} | undefined
   let cacheable: boolean
   try {
-    block = entry.live
-      ? projections.snapshot(entry.session, OVERVIEW_KEYS)
-      : cache === undefined ? undefined : cache.cachedSnapshot(entry.header, OVERVIEW_KEYS)
+    block = entry.live ? projections.snapshot(entry.session, OVERVIEW_KEYS) : cache === undefined ? undefined : cache.cachedSnapshot(entry.header, OVERVIEW_KEYS)
     const served = asRecord(block?.values)
     values = served ?? {}
-    cacheable = served?.contextTimeline !== undefined
-      && served.contextActivity !== undefined
+    cacheable = served?.contextTimeline !== undefined && served.contextActivity !== undefined
   } catch {
     values = null
     cacheable = false
   }
-  const session = values === null
-    ? hostSessionOf(entry.id, entry.facts, entry.signature, null)
-    : materializedSessionOf(entry.id, entry.facts, entry.signature, block)
-  return { session, cacheable: cacheable && session.materialization !== undefined }
+  const session = values === null ? hostSessionOf(entry.id, entry.facts, entry.signature, null) : materializedSessionOf(entry.id, entry.facts, entry.signature, block)
+  return {session, cacheable: cacheable && session.materialization !== undefined}
 }
 
-export function hostSessionOf(
-  id: string,
-  facts: HeaderFacts,
-  signature: string,
-  values: Record<string, unknown> | null,
-): HostSession {
+export function hostSessionOf(id: string, facts: HeaderFacts, signature: string, values: Record<string, unknown> | null): HostSession {
   const metadata = asRecord(values?.sessionListMetadata)
   const lastPromptAt = optionalNumOf(metadata?.lastPromptAt)
   const updatedAt = Math.max(facts.createdAt, lastPromptAt ?? 0)
@@ -328,44 +284,45 @@ export function hostSessionOf(
     timeline: values === null ? null : timelineOf(values.contextTimeline),
     activity: values === null ? null : activityOf(values.contextActivity),
     signature,
-    ...facts.cwd === undefined ? {} : { cwd: facts.cwd },
-    ...facts.parentSession === undefined ? {} : { parentSession: facts.parentSession },
-    ...facts.origin === undefined ? {} : { origin: facts.origin },
+    ...(facts.cwd === undefined ? {} : {cwd: facts.cwd}),
+    ...(facts.parentSession === undefined ? {} : {parentSession: facts.parentSession}),
+    ...(facts.origin === undefined ? {} : {origin: facts.origin}),
   }
 }
 
-function materializationOf(
-  values: Record<string, unknown> | null,
-  asOfSeq: unknown,
-  facts: HeaderFacts,
-  signature: string,
-): SessionMaterialization | undefined {
+function materializationOf(values: Record<string, unknown> | null, asOfSeq: unknown, facts: HeaderFacts, signature: string): SessionMaterialization | undefined {
   if (values === null) return undefined
   const timeline = asRecord(values.contextTimeline)
   const activity = values.contextActivity
   if (timeline === null) return undefined
-  const { costRead: _costRead, ...withoutCostRead } = timeline
-  const parsedTimeline = contextTimelineSchema.safeParse(withoutCostRead)
+  const {costRead: _costRead, reservePolicy: _reservePolicy, ...withoutServeTime} = timeline
+  const parsedTimeline = contextTimelineSchema.safeParse(withoutServeTime)
   const parsedActivity = contextActivitySchema.safeParse(activity)
   if (!parsedTimeline.success || !parsedActivity.success) return undefined
-  const clean: Record<string, unknown> = { contextTimeline: parsedTimeline.data, contextActivity: parsedActivity.data }
+  const clean: Record<string, unknown> = {contextTimeline: parsedTimeline.data, contextActivity: parsedActivity.data}
   if (typeof values.title === 'string' && values.title !== '') clean.title = values.title
   const metadata = asRecord(values.sessionListMetadata)
   if (metadata !== null) {
     const lastPromptAt = optionalNumOf(metadata.lastPromptAt)
-    clean.sessionListMetadata = { blank: metadata.blank === true, ...lastPromptAt === undefined ? {} : { lastPromptAt } }
+    clean.sessionListMetadata = {blank: metadata.blank === true, ...(lastPromptAt === undefined ? {} : {lastPromptAt})}
   }
   if (typeof asOfSeq !== 'number' || !Number.isSafeInteger(asOfSeq)) return undefined
-  return { asOfSeq, facts, signature, values: clean }
+  return {asOfSeq, facts, signature, values: clean}
 }
 
 function persistedFactsOf(value: unknown): HeaderFacts | undefined {
   const data = asRecord(value)
-  if (data === null || typeof data.id !== 'string' || data.id === ''
-    || typeof data.createdAt !== 'number' || !Number.isFinite(data.createdAt)
-    || data.cwd !== undefined && (typeof data.cwd !== 'string' || data.cwd === '')
-    || data.parentSession !== undefined && (typeof data.parentSession !== 'string' || data.parentSession === '')
-    || data.origin !== undefined && data.origin !== 'subagent') return undefined
+  if (
+    data === null ||
+    typeof data.id !== 'string' ||
+    data.id === '' ||
+    typeof data.createdAt !== 'number' ||
+    !Number.isFinite(data.createdAt) ||
+    (data.cwd !== undefined && (typeof data.cwd !== 'string' || data.cwd === '')) ||
+    (data.parentSession !== undefined && (typeof data.parentSession !== 'string' || data.parentSession === '')) ||
+    (data.origin !== undefined && data.origin !== 'subagent')
+  )
+    return undefined
   return headerFactsOf(data) as HeaderFacts
 }
 
@@ -377,7 +334,7 @@ export function parseSessionMaterialization(value: unknown): SessionMaterializat
 }
 
 export function hostSessionFromMaterialization(materialization: SessionMaterialization): HostSession {
-  const { facts, signature, values } = materialization
+  const {facts, signature, values} = materialization
   const metadata = asRecord(values.sessionListMetadata)
   const lastPromptAt = optionalNumOf(metadata?.lastPromptAt)
   const value = asRecord(values.contextTimeline) as Record<string, unknown>
@@ -390,17 +347,17 @@ export function hostSessionFromMaterialization(materialization: SessionMateriali
     current,
     total: current.total,
     turns: numOf(counts?.turns),
-    ...counts?.steps === undefined ? {} : { steps: numOf(counts.steps) },
-    ...value.contextWindow === undefined ? {} : { contextWindow: numOf(value.contextWindow) },
-    ...value.maxOutputTokens === undefined ? {} : { maxOutputTokens: numOf(value.maxOutputTokens) },
-    ...typeof value.model === 'string' && value.model !== '' ? { model: value.model } : {},
-    ...typeof value.lastUser === 'string' && value.lastUser !== '' ? { lastUser: value.lastUser } : {},
-    ...timing === null ? {} : { timing },
-    ...timingDays === undefined ? {} : { timingDays },
-    ...tokenDays === undefined ? {} : { tokenDays },
-    ...value.generatedReasoning === undefined ? {} : { generatedReasoning: numOf(value.generatedReasoning) },
-    ...value.generatedAnswerTokens === undefined ? {} : { generatedAnswerTokens: numOf(value.generatedAnswerTokens) },
-    ...value.generatedCallTokens === undefined ? {} : { generatedCallTokens: numOf(value.generatedCallTokens) },
+    ...(counts?.steps === undefined ? {} : {steps: numOf(counts.steps)}),
+    ...(value.contextWindow === undefined ? {} : {contextWindow: numOf(value.contextWindow)}),
+    ...(value.maxOutputTokens === undefined ? {} : {maxOutputTokens: numOf(value.maxOutputTokens)}),
+    ...(typeof value.model === 'string' && value.model !== '' ? {model: value.model} : {}),
+    ...(typeof value.lastUser === 'string' && value.lastUser !== '' ? {lastUser: value.lastUser} : {}),
+    ...(timing === null ? {} : {timing}),
+    ...(timingDays === undefined ? {} : {timingDays}),
+    ...(tokenDays === undefined ? {} : {tokenDays}),
+    ...(value.generatedReasoning === undefined ? {} : {generatedReasoning: numOf(value.generatedReasoning)}),
+    ...(value.generatedAnswerTokens === undefined ? {} : {generatedAnswerTokens: numOf(value.generatedAnswerTokens)}),
+    ...(value.generatedCallTokens === undefined ? {} : {generatedCallTokens: numOf(value.generatedCallTokens)}),
   }
   return {
     id: facts.id,
@@ -411,23 +368,16 @@ export function hostSessionFromMaterialization(materialization: SessionMateriali
     activity: asRecord(values.contextActivity) as ContextActivity | null,
     signature,
     materialization,
-    ...facts.cwd === undefined ? {} : { cwd: facts.cwd },
-    ...facts.parentSession === undefined ? {} : { parentSession: facts.parentSession },
-    ...facts.origin === undefined ? {} : { origin: facts.origin },
+    ...(facts.cwd === undefined ? {} : {cwd: facts.cwd}),
+    ...(facts.parentSession === undefined ? {} : {parentSession: facts.parentSession}),
+    ...(facts.origin === undefined ? {} : {origin: facts.origin}),
   }
 }
 
-export function materializedSessionOf(
-  id: string,
-  facts: HeaderFacts,
-  signature: string,
-  block: { values?: unknown; asOfSeq?: unknown } | null | undefined,
-): HostSession {
+export function materializedSessionOf(id: string, facts: HeaderFacts, signature: string, block: {values?: unknown; asOfSeq?: unknown} | null | undefined): HostSession {
   const values = asRecord(block?.values)
   const materialization = materializationOf(values, block?.asOfSeq, facts, signature)
-  return materialization === undefined
-    ? hostSessionOf(id, facts, signature, values)
-    : hostSessionFromMaterialization(materialization)
+  return materialization === undefined ? hostSessionOf(id, facts, signature, values) : hostSessionFromMaterialization(materialization)
 }
 
 function mergeActivity(members: readonly (ContextActivity | null)[]): ContextActivity | null {
@@ -442,14 +392,14 @@ function mergeActivity(members: readonly (ContextActivity | null)[]): ContextAct
         days[key] = {
           tokens: entry.tokens,
           requests: entry.requests,
-          ...entry.cost === undefined ? {} : { cost: entry.cost },
-          ...entry.turns === undefined ? {} : { turns: entry.turns },
-          ...entry.toolCalls === undefined ? {} : { toolCalls: entry.toolCalls },
-          ...entry.toolsMs === undefined ? {} : { toolsMs: entry.toolsMs },
-          ...entry.wallMs === undefined ? {} : { wallMs: entry.wallMs },
-          ...entry.skills === undefined ? {} : { skills: entry.skills },
-          ...entry.tools === undefined ? {} : { tools: entry.tools },
-          ...entry.cmds === undefined ? {} : { cmds: entry.cmds },
+          ...(entry.cost === undefined ? {} : {cost: entry.cost}),
+          ...(entry.turns === undefined ? {} : {turns: entry.turns}),
+          ...(entry.toolCalls === undefined ? {} : {toolCalls: entry.toolCalls}),
+          ...(entry.toolsMs === undefined ? {} : {toolsMs: entry.toolsMs}),
+          ...(entry.wallMs === undefined ? {} : {wallMs: entry.wallMs}),
+          ...(entry.skills === undefined ? {} : {skills: entry.skills}),
+          ...(entry.tools === undefined ? {} : {tools: entry.tools}),
+          ...(entry.cmds === undefined ? {} : {cmds: entry.cmds}),
         }
         continue
       }
@@ -460,37 +410,30 @@ function mergeActivity(members: readonly (ContextActivity | null)[]): ContextAct
         if (entry[field] === undefined && prev[field] === undefined) continue
         prev[field] = (prev[field] ?? 0) + (entry[field] ?? 0)
       }
-      if (entry.cost !== undefined)
-        prev.cost = mergeCostUsage(prev.cost, entry.cost) ?? entry.cost
+      if (entry.cost !== undefined) prev.cost = mergeCostUsage(prev.cost, entry.cost) ?? entry.cost
       if (entry.skills !== undefined) prev.skills = mergeTallies(prev.skills, entry.skills)
       if (entry.tools !== undefined) prev.tools = mergeTallies(prev.tools, entry.tools)
       if (entry.cmds !== undefined) prev.cmds = mergeTallies(prev.cmds, entry.cmds)
     }
   }
   if (!any) return null
-  return { days }
+  return {days}
 }
 
-function mergeTallies(
-  left: Record<string, ActivityTally> | undefined,
-  right: Record<string, ActivityTally>,
-): Record<string, ActivityTally> {
-  const out: Record<string, ActivityTally> = { ...left }
+function mergeTallies(left: Record<string, ActivityTally> | undefined, right: Record<string, ActivityTally>): Record<string, ActivityTally> {
+  const out: Record<string, ActivityTally> = {...left}
   for (const name of Object.keys(right)) {
     const tally = right[name]
     if (!Object.hasOwn(out, name)) {
       out[name] = tally
       continue
     }
-    out[name] = { n: out[name].n + tally.n, last: Math.max(out[name].last, tally.last) }
+    out[name] = {n: out[name].n + tally.n, last: Math.max(out[name].last, tally.last)}
   }
   return out
 }
 
-export function activityTotalsOf(
-  activity: ContextActivity | null,
-  admit?: (key: string) => boolean,
-): HostTotals {
+export function activityTotalsOf(activity: ContextActivity | null, admit?: (key: string) => boolean): HostTotals {
   let usage: SessionCostUsage | null = null
   let tokens = 0
   let turns = 0
@@ -510,7 +453,7 @@ export function activityTotalsOf(
       wallMs += day.wallMs ?? 0
     }
   }
-  return { usage, tokens, turns, calls, toolCalls, toolsMs, wallMs }
+  return {usage, tokens, turns, calls, toolCalls, toolsMs, wallMs}
 }
 
 function childrenOf(sessions: readonly HostSession[]): Map<string, HostSession[]> {
@@ -528,8 +471,7 @@ function createdDayOf(activity: ContextActivity | null): string | undefined {
   const days = activity?.days
   if (days === undefined) return undefined
   let first: string | undefined
-  for (const key of Object.keys(days))
-    if (first === undefined || key < first) first = key
+  for (const key of Object.keys(days)) if (first === undefined || key < first) first = key
   return first
 }
 
@@ -544,11 +486,7 @@ function runningOf(ctx: Context, id: string): boolean {
   }
 }
 
-function rowsOf(
-  sessions: readonly HostSession[],
-  workspace: WorkspaceState,
-  ctx: Context,
-): HostRow[] {
+function rowsOf(sessions: readonly HostSession[], workspace: WorkspaceState, ctx: Context): HostRow[] {
   const byId = new Map<string, HostSession>()
   for (const session of sessions) {
     if (session.blank) continue
@@ -566,20 +504,18 @@ function rowsOf(
         queue.push(child.id)
       }
     }
-    const activity = family.length === 1
-      ? session.activity
-      : mergeActivity(family.map(member => member.activity))
+    const activity = family.length === 1 ? session.activity : mergeActivity(family.map(member => member.activity))
     const group = workspace.groups.get(session.id)
     const createdDay = createdDayOf(activity)
     rows.push({
       session,
       archived: workspace.archived.has(session.id),
-      ...group === undefined ? {} : { group },
+      ...(group === undefined ? {} : {group}),
       running: runningOf(ctx, session.id),
       activity,
       family,
       totals: activityTotalsOf(activity),
-      ...createdDay === undefined ? {} : { createdDay },
+      ...(createdDay === undefined ? {} : {createdDay}),
     })
   }
   return rows
@@ -602,7 +538,7 @@ export interface BuildRowsResult {
 
 export async function buildRows(
   sessions: Map<string, HostSession>,
-  scan: CorpusScan | { entries: readonly ScanEntry[] },
+  scan: CorpusScan | {entries: readonly ScanEntry[]},
   workspace: WorkspaceState,
   cache: CachedSnapshotFace | undefined,
   projections: SnapshotProjectionsFace,
@@ -610,7 +546,12 @@ export async function buildRows(
   options: BuildRowsOptions = {},
 ): Promise<BuildRowsResult> {
   const yieldEvery = options.yieldEvery ?? YIELD_EVERY
-  const yieldTo = options.yieldTo ?? (() => new Promise<void>(resolve => { setImmediate(resolve) }))
+  const yieldTo =
+    options.yieldTo ??
+    (() =>
+      new Promise<void>(resolve => {
+        setImmediate(resolve)
+      }))
   const current = new Map<string, HostSession>()
   const reusable = new Map<string, HostSession>()
   let rebuilt = 0
@@ -632,5 +573,5 @@ export async function buildRows(
     if (yieldEvery > 0 && rebuilt % yieldEvery === 0) await yieldTo()
   }
   const rows = rowsOf([...current.values()], workspace, ctx)
-  return { rows, reusableSessions: reusable, rebuilt, rebuiltIds, incomplete }
+  return {rows, reusableSessions: reusable, rebuilt, rebuiltIds, incomplete}
 }

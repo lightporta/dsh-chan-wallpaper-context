@@ -4,6 +4,7 @@ import {
   TELEMETRY_KEY,
   compactTokens,
   displayPercent,
+  hasActiveReasoning,
   resolveAvatar,
   type TelemetrySummary,
 } from '../shared/telemetry'
@@ -19,6 +20,8 @@ interface HudProps extends SettingsProps {
   useProjection(key: typeof TELEMETRY_KEY): TelemetrySummary | undefined
   useChat<T>(pick: (snapshot: any) => T): T
 }
+
+export { hasActiveReasoning }
 
 function MiniAvatar({ avatar }: { avatar: 'girl' | 'child' }) {
   return <svg className="dsc-avatar-glyph" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
@@ -42,7 +45,7 @@ export function Hud({ form, t, useTheme, sessionId, useProjection, useChat, open
   const state = usePreferences(form)
   const hostScheme = useTheme(s => s.active.colorScheme)
   const summary = useProjection(TELEMETRY_KEY)
-  const activeReasoning = useChat(snapshot => snapshot?.legacy?.partial?.blocks?.some((block: any) => block?.kind === 'reasoning') === true)
+  const activeReasoning = useChat(hasActiveReasoning)
   const prefs = { ...defaults, ...state.value }
   const utilizationPct = summary?.utilizationPct ?? null
   const effectiveAvatar = resolveAvatar(prefs.avatarMode, utilizationPct, activeReasoning)

@@ -56,6 +56,7 @@
 @property (nonatomic, assign) BOOL roamEnabled;
 @property (nonatomic, assign) BOOL soundEnabled;
 @property (nonatomic, assign) long long lastLiveEventSeq;
+@property (nonatomic, assign) long long lastCommandSeq;
 @property (nonatomic, strong) WKWebView *settingsWeb;
 @property (nonatomic, assign) int lockFd;
 @property (nonatomic, strong) NSTimer *settingsDragTimer;
@@ -97,6 +98,7 @@
   self.roamEnabled = YES;
   self.soundEnabled = YES;
   self.lastLiveEventSeq = 0;
+  self.lastCommandSeq = 0;
   [self createWindow];
   [self setupStatusItem];
   [self startParentMonitor];
@@ -115,6 +117,8 @@
   return @{
     @"visible": @(self.window.isVisible),
     @"running": @(running),
+    @"platform": @"darwin",
+    @"controlsMode": @"native",
     @"scale": @(self.scale),
     @"expression": self.expressionName ?: @"auto",
     @"language": self.languageName ?: @"zh",
@@ -246,6 +250,23 @@
   }
   if ([dict[@"liveEvent"] isKindOfClass:NSDictionary.class]) {
     [self forwardLiveEventIfFresh:dict[@"liveEvent"]];
+  }
+  if ([dict[@"command"] isKindOfClass:NSDictionary.class]) {
+    NSDictionary *cmdDict = dict[@"command"];
+    NSNumber *seqNum = cmdDict[@"seq"];
+    NSNumber *tsNum = cmdDict[@"ts"];
+    NSString *action = [cmdDict[@"action"] isKindOfClass:NSString.class] ? cmdDict[@"action"] : @"";
+    long long seq = [seqNum isKindOfClass:NSNumber.class] ? seqNum.longLongValue : 0;
+    long long nowMs = (long long)(NSDate.date.timeIntervalSince1970 * 1000.0);
+    BOOL fresh = ![tsNum isKindOfClass:NSNumber.class] || llabs(nowMs - tsNum.longLongValue) <= 20000;
+    if (seq > self.lastCommandSeq && action.length) {
+      self.lastCommandSeq = seq;
+      if (fresh) {
+        if ([action isEqualToString:@"reset"]) [self resetPosition];
+        else if ([action isEqualToString:@"quit"]) { [self menuQuit:nil]; return; }
+        else [self runCommand:action];
+      }
+    }
   }
   [self writeNativeState];
 }
@@ -594,20 +615,68 @@
 }
 
 - (void)handleControlPath:(NSString *)path {
-  if ([path hasPrefix:@"/show"]) [self showPet];
-  else if ([path hasPrefix:@"/hide"]) [self hidePet];
-  else if ([path hasPrefix:@"/toggle"]) [self togglePet:nil];
-  else if ([path hasPrefix:@"/quit"]) [self menuQuit:nil];
-  else if ([path hasPrefix:@"/language?value="]) {
-    self.languageName = [[path substringFromIndex:16] isEqualToString:@"en"] ? @"en" : @"zh";
+  NSURLComponents *comp = [NSURLComponents componentsWithString:path];
+  NSString *route = comp.path ?: path;
+  NSMutableDictionary<NSString *, NSString *> *query = [NSMutableDictionary dictionary];
+  for (NSURLQueryItem *item in comp.queryItems ?: @[]) {
+    if (item.name.length && item.value != nil) query[item.name] = item.value;
+  }
+  if ([route isEqualToString:@"/show"]) [self showPet];
+  else if ([route isEqualToString:@"/hide"]) [self hidePet];
+  else if ([route isEqualToString:@"/toggle"]) [self togglePet:nil];
+  else if ([route isEqualToString:@"/reset"]) [self resetPosition];
+  else if ([route isEqualToString:@"/quit"]) [self menuQuit:nil];
+  else if ([route isEqualToString:@"/language"]) {
+    self.languageName = [query[@"value"] isEqualToString:@"en"] ? @"en" : @"zh";
     [self applyLanguageCommand:self.languageName];
     [self writeControlState];
     [self pushFlagsToPetWeb];
+    [self pushSettingsState];
   }
-  else if ([path hasPrefix:@"/scale?value="]) {
-    [self applyScale:[[path substringFromIndex:13] doubleValue] animated:YES];
-    [self savePosition];
+  else if ([route isEqualToString:@"/scale"]) {
+    double raw = [query[@"value"] doubleValue];
+    if (raw > 3.0) raw = raw / 100.0;
+    if (raw > 0.0) {
+      [self applyScale:raw animated:YES];
+      [self savePosition];
+      [self writeControlState];
+      [self pushSettingsState];
+    }
   }
+  else if ([route isEqualToString:@"/expression"]) {
+    NSString *expr = query[@"value"];
+    if (expr.length) {
+      [self applyExpressionCommand:expr];
+      [self writeControlState];
+      [self pushSettingsState];
+    }
+  }
+  else if ([route isEqualToString:@"/action"]) {
+    NSString *act = query[@"value"];
+    if ([act isEqualToString:@"reset"]) [self resetPosition];
+    else if (act.length) [self runCommand:act];
+  }
+  else if ([route isEqualToString:@"/flags"]) {
+    if (query[@"topmost"] != nil) {
+      self.topmostEnabled = [query[@"topmost"] isEqualToString:@"true"] || [query[@"topmost"] isEqualToString:@"1"];
+      self.window.level = self.topmostEnabled ? NSStatusWindowLevel : NSNormalWindowLevel;
+      if (self.topmostEnabled && self.window.isVisible) [self.window orderFrontRegardless];
+    }
+    if (query[@"workStatusEnabled"] != nil) {
+      self.workStatusEnabled = [query[@"workStatusEnabled"] isEqualToString:@"true"] || [query[@"workStatusEnabled"] isEqualToString:@"1"];
+    }
+    if (query[@"roamEnabled"] != nil) {
+      self.roamEnabled = [query[@"roamEnabled"] isEqualToString:@"true"] || [query[@"roamEnabled"] isEqualToString:@"1"];
+      if (!self.roamEnabled) [self cancelMotionTimers];
+    }
+    if (query[@"soundEnabled"] != nil) {
+      self.soundEnabled = [query[@"soundEnabled"] isEqualToString:@"true"] || [query[@"soundEnabled"] isEqualToString:@"1"];
+    }
+    [self writeControlState];
+    [self pushFlagsToPetWeb];
+    [self pushSettingsState];
+  }
+  [self writeNativeState];
 }
 
 - (void)startControlServer {
@@ -650,18 +719,20 @@
     if (count <= 0) { close(client); continue; }
     NSString *request = [NSString stringWithUTF8String:buffer] ?: @"";
     NSArray<NSString *> *parts = [request componentsSeparatedByString:@" "];
+    NSString *method = parts.count > 0 ? parts[0] : @"GET";
     NSString *path = parts.count > 1 ? parts[1] : @"/";
-    [self handleControlPath:path];
-    if ([path hasPrefix:@"/state"]) {
-      NSDictionary *state = [self currentStateDictionary:YES];
-      NSData *payload = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
-      NSString *json = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
-      NSString *response = [NSString stringWithFormat:@"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n%@", json];
-      send(client, response.UTF8String, response.length, 0);
-    } else {
-      const char *body = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n{\"ok\":true}";
-      send(client, body, strlen(body), 0);
+    if ([method isEqualToString:@"OPTIONS"]) {
+      const char *preflight = "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nAccess-Control-Allow-Private-Network: true\r\nConnection: close\r\n\r\n";
+      send(client, preflight, strlen(preflight), 0);
+      close(client);
+      continue;
     }
+    if (![path hasPrefix:@"/state"]) [self handleControlPath:path];
+    NSDictionary *state = [self currentStateDictionary:YES];
+    NSData *payload = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
+    NSString *json = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding] ?: @"{\"ok\":true}";
+    NSString *response = [NSString stringWithFormat:@"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Private-Network: true\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n%@", json];
+    send(client, response.UTF8String, response.length, 0);
     close(client);
     FD_ZERO(&ready);
     FD_SET(self.controlFd, &ready);

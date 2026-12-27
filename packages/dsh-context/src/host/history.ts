@@ -1,31 +1,23 @@
-import type { Context } from '@deepseek-ai/cordis'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { historyBounds, type FoldBounds } from './config'
-import { makeColdReadGate, type ColdReadGate } from './coldRead'
-import { foldLog } from './detailShadow'
-import { makeFoldCache } from './foldCache'
-import { eventsOf, requestRowsOf } from './foldWire'
-import { stateBytesOf, type TimelineState } from './foldState'
-import { failure, leaseOf, mountPostRoute, observeOf, readBody, reply, revisionOf } from './postRoute'
-import { asRecord } from './record'
-import { serviceIdentityOf } from './serviceIdentity'
-import type { SessionsFace } from './faces'
-import { milestoneKindOf } from '../shared/milestones'
-import { HISTORY_PARTS, type HistoryPage, type HistoryPart, type HistoryRow } from '../shared/types'
+import type {Context} from '@deepseek-ai/cordis'
+import type {SessionEvent} from '@deepseek-ai/dsh-session'
+import {milestoneKindOf} from '../shared/milestones'
+import {HISTORY_PARTS, type HistoryPage, type HistoryPart, type HistoryRow} from '../shared/types'
+import {makeColdReadGate, type ColdReadGate} from './coldRead'
+import {historyBounds, type FoldBounds} from './config'
+import {foldLog} from './detailShadow'
+import type {SessionsFace} from './faces'
+import {makeFoldCache} from './foldCache'
+import {stateBytesOf, type TimelineState} from './foldState'
+import {eventsOf, requestRowsOf} from './foldWire'
+import {failure, leaseOf, mountPostRoute, observeOf, readBody, reply, revisionOf} from './postRoute'
+import {asRecord} from './record'
+import {serviceIdentityOf} from './serviceIdentity'
 
 export const HISTORY_ROUTE = '/api/dsh-context/history'
 
 const PART_SET = new Set<HistoryPart>(HISTORY_PARTS)
 const PAGE_LIMIT_MAX = 1_000
-const PAGE_LIMIT: Record<HistoryPart, number> = {
-  requests: 400,
-  events: 400,
-  milestones: 400,
-  nodes: 200,
-  archive: 200,
-  files: 200,
-  spans: 1_000,
-}
+const PAGE_LIMIT: Record<HistoryPart, number> = {requests: 400, events: 400, milestones: 400, nodes: 200, archive: 200, files: 200, spans: 1_000}
 const SEQ_PARTS = new Set<HistoryPart>(['requests', 'events', 'milestones'])
 const STATE_CACHE_MAX = 2
 const STATE_CACHE_BYTES = 64 * 1024 * 1024
@@ -37,6 +29,7 @@ interface HistoryRead {
   beforeSeq?: number
   beforeIndex?: number
   limit: number
+  knownTotal?: number
 }
 
 interface ColdState {
@@ -44,11 +37,11 @@ interface ColdState {
   revision: string
   statRevision?: string
   state: TimelineState
-  rows?: { part: HistoryPart; rows: HistoryRow[] }
+  rows?: {part: HistoryPart; rows: HistoryRow[]}
   checkedAt: number
 }
 
-const liveRows = new WeakMap<TimelineState, { part: HistoryPart; rows: HistoryRow[] }>()
+const liveRows = new WeakMap<TimelineState, {part: HistoryPart; rows: HistoryRow[]}>()
 
 function requestOf(body: unknown): HistoryRead | null {
   const data = asRecord(body)
@@ -61,14 +54,14 @@ function requestOf(body: unknown): HistoryRead | null {
   const beforeIndex = data.beforeIndex
   const limit = data.limit
   const historyPart = part as HistoryPart
+  const knownTotal = data.knownTotal
   return {
     sessionId,
     part: historyPart,
-    ...typeof beforeSeq === 'number' && Number.isSafeInteger(beforeSeq) && beforeSeq >= 0 ? { beforeSeq } : {},
-    ...typeof beforeIndex === 'number' && Number.isSafeInteger(beforeIndex) && beforeIndex >= 0 ? { beforeIndex } : {},
-    limit: typeof limit === 'number' && Number.isFinite(limit)
-      ? Math.min(PAGE_LIMIT_MAX, Math.max(1, Math.floor(limit)))
-      : PAGE_LIMIT[historyPart],
+    ...(typeof beforeSeq === 'number' && Number.isSafeInteger(beforeSeq) && beforeSeq >= 0 ? {beforeSeq} : {}),
+    ...(typeof beforeIndex === 'number' && Number.isSafeInteger(beforeIndex) && beforeIndex >= 0 ? {beforeIndex} : {}),
+    limit: typeof limit === 'number' && Number.isFinite(limit) ? Math.min(PAGE_LIMIT_MAX, Math.max(1, Math.floor(limit))) : PAGE_LIMIT[historyPart],
+    ...(typeof knownTotal === 'number' && Number.isSafeInteger(knownTotal) && knownTotal >= 0 ? {knownTotal} : {}),
   }
 }
 
@@ -76,11 +69,11 @@ function stateBytesOfEntry(entry: ColdState): number {
   return stateBytesOf(entry.state) + (entry.rows?.rows.length ?? 0) * 128
 }
 
-function lowerBound(rows: readonly { seq: number }[], seq: number): number {
+function lowerBound(rows: readonly {seq: number}[], seq: number): number {
   let low = 0
   let high = rows.length
   while (low < high) {
-    const mid = low + high >> 1
+    const mid = (low + high) >> 1
     if (rows[mid].seq < seq) low = mid + 1
     else high = mid
   }
@@ -89,35 +82,19 @@ function lowerBound(rows: readonly { seq: number }[], seq: number): number {
 
 type PageSlice = Omit<HistoryPage, 'rev' | 'live' | 'part'>
 
-type SeqHistoryRow = Extract<HistoryRow, { seq: number }>
+type SeqHistoryRow = Extract<HistoryRow, {seq: number}>
 
 function pageBySeq(rows: readonly SeqHistoryRow[], beforeSeq: number | undefined, limit: number): PageSlice {
   const end = beforeSeq === undefined ? rows.length : lowerBound(rows, beforeSeq)
   let start = Math.max(0, end - limit)
   while (start > 0 && rows[start - 1].seq === rows[start].seq) start--
-  return {
-    rows: rows.slice(start, end),
-    first: start,
-    last: end - 1,
-    total: rows.length,
-    atStart: start === 0,
-    atEnd: end === rows.length,
-    ...start > 0 ? { beforeSeq: rows[start].seq } : {},
-  }
+  return {rows: rows.slice(start, end), first: start, last: end - 1, total: rows.length, atStart: start === 0, atEnd: end === rows.length, ...(start > 0 ? {beforeSeq: rows[start].seq} : {})}
 }
 
 function pageByIndex(rows: readonly HistoryRow[], beforeIndex: number | undefined, limit: number): PageSlice {
   const end = beforeIndex === undefined ? rows.length : Math.min(beforeIndex, rows.length)
   const start = Math.max(0, end - limit)
-  return {
-    rows: rows.slice(start, end),
-    first: start,
-    last: end - 1,
-    total: rows.length,
-    atStart: start === 0,
-    atEnd: end === rows.length,
-    ...start > 0 ? { beforeIndex: start } : {},
-  }
+  return {rows: rows.slice(start, end), first: start, last: end - 1, total: rows.length, atStart: start === 0, atEnd: end === rows.length, ...(start > 0 ? {beforeIndex: start} : {})}
 }
 
 function rowsOf(state: TimelineState, part: HistoryPart, cold?: ColdState): HistoryRow[] {
@@ -147,17 +124,19 @@ function rowsOf(state: TimelineState, part: HistoryPart, cold?: ColdState): Hist
       rows = part === 'events' ? events : events.filter(event => milestoneKindOf(event) !== null)
     }
   }
-  if (cold !== undefined) cold.rows = { part, rows }
-  else liveRows.set(state, { part, rows })
+  if (cold !== undefined) cold.rows = {part, rows}
+  else liveRows.set(state, {part, rows})
   return rows
 }
 
 function pageValue(state: TimelineState, live: boolean, read: HistoryRead, cold?: ColdState): HistoryPage {
   const rows = rowsOf(state, read.part, cold)
-  const page = SEQ_PARTS.has(read.part)
-    ? pageBySeq(rows as SeqHistoryRow[], read.beforeSeq, read.limit)
-    : pageByIndex(rows, read.beforeIndex, read.limit)
-  return { rev: state.detailRev ?? 0, live, part: read.part, ...page }
+  const rev = state.detailRev ?? 0
+  if (!SEQ_PARTS.has(read.part) && read.beforeIndex === undefined && read.knownTotal !== undefined && rows.length === read.knownTotal) {
+    return {rev, live, part: read.part, rows: [], first: rows.length, last: rows.length - 1, total: rows.length, atStart: rows.length === 0, atEnd: true}
+  }
+  const page = SEQ_PARTS.has(read.part) ? pageBySeq(rows as SeqHistoryRow[], read.beforeSeq, read.limit) : pageByIndex(rows, read.beforeIndex, read.limit)
+  return {rev, live, part: read.part, ...page}
 }
 
 function coldCursorOf(events: readonly unknown[]): string {
@@ -182,12 +161,19 @@ function compactHistoryState(state: TimelineState): TimelineState {
     commandsFloor: undefined,
     commandStats: undefined,
     toolTally: undefined,
+    toolCalls: undefined,
+    ptcRuns: undefined,
+    ptcInnerCalls: undefined,
+    ptcIncomplete: undefined,
+    pendingCodeRoots: undefined,
     programTally: undefined,
     commandCalls: undefined,
     commandCallsOverflow: undefined,
     agents: undefined,
     todoItems: undefined,
     teamTasks: undefined,
+    timelineTrees: undefined,
+    timelineImport: undefined,
     pendingCodeCmds: undefined,
     pendingCodeOps: undefined,
     pendingCodeStarts: undefined,
@@ -195,7 +181,7 @@ function compactHistoryState(state: TimelineState): TimelineState {
 }
 
 interface ReadHandleLike {
-  read(offset: number, limit?: undefined, options?: { signal?: AbortSignal }): Promise<{ events: readonly SessionEvent[] }>
+  read(offset: number, limit?: undefined, options?: {signal?: AbortSignal}): Promise<{events: readonly SessionEvent[]}>
   close(): Promise<void>
 }
 
@@ -220,7 +206,7 @@ async function readDurableEvents(persistence: PersistenceLike | undefined, sessi
   try {
     const raw: unknown = await handle.read(0)
     const events = asRecord(raw)?.events
-    return Array.isArray(events) ? events as SessionEvent[] : null
+    return Array.isArray(events) ? (events as SessionEvent[]) : null
   } finally {
     await handle.close()
   }
@@ -234,12 +220,7 @@ export interface HistoryChannelDeps {
 
 export function watchHistoryChannel(ctx: Context, bounds: FoldBounds, deps: HistoryChannelDeps = {}): void {
   const coldReads = deps.coldReads ?? makeColdReadGate()
-  const stateCache = makeFoldCache<ColdState>(ctx, {
-    maxEntries: STATE_CACHE_MAX,
-    maxBytes: STATE_CACHE_BYTES,
-    bytesOf: stateBytesOfEntry,
-    idleMs: deps.idleSweepMs,
-  })
+  const stateCache = makeFoldCache<ColdState>(ctx, {maxEntries: STATE_CACHE_MAX, maxBytes: STATE_CACHE_BYTES, bytesOf: stateBytesOfEntry, idleMs: deps.idleSweepMs})
   mountPostRoute({
     ctx,
     deps: ['connection'],
@@ -269,20 +250,19 @@ export function watchHistoryChannel(ctx: Context, bounds: FoldBounds, deps: Hist
           const session = getSession?.(wanted.sessionId)
           if (session !== undefined && session !== null) {
             const state = await live(wanted.sessionId)
-            if (state !== null) return reply({ ok: true, value: pageValue(state, true, wanted) })
+            if (state !== null) return reply({ok: true, value: pageValue(state, true, wanted)})
           }
           const persistence = c.get('sessionPersistence') as PersistenceLike | undefined
           const identity = serviceIdentityOf(persistence)
           const statRevision = await statRevisionOf(persistence, wanted.sessionId)
           if (statRevision === undefined) {
             const fresh = stateCache.get(wanted.sessionId, entry => entry.persistence === identity)
-            if (fresh !== undefined && Date.now() - fresh.checkedAt < COLD_FRESH_MS)
-              return reply({ ok: true, value: pageValue(fresh.state, false, wanted, fresh) })
+            if (fresh !== undefined && Date.now() - fresh.checkedAt < COLD_FRESH_MS) return reply({ok: true, value: pageValue(fresh.state, false, wanted, fresh)})
           } else {
             const hit = stateCache.get(wanted.sessionId, entry => entry.persistence === identity && entry.statRevision === statRevision)
             if (hit !== undefined) {
               hit.checkedAt = Date.now()
-              return reply({ ok: true, value: pageValue(hit.state, false, wanted, hit) })
+              return reply({ok: true, value: pageValue(hit.state, false, wanted, hit)})
             }
           }
           const value = await coldReads.admit(async () => {
@@ -294,7 +274,7 @@ export function watchHistoryChannel(ctx: Context, bounds: FoldBounds, deps: Hist
               revision = statRevision ?? coldCursorOf(durable)
             } else {
               if (observe === undefined) return null
-              const observation = await observe(wanted.sessionId, { projectionMode: 'none' })
+              const observation = await observe(wanted.sessionId, {projectionMode: 'none'})
               const release = leaseOf(observation)
               try {
                 const observed = asRecord(observation)?.events
@@ -305,24 +285,17 @@ export function watchHistoryChannel(ctx: Context, bounds: FoldBounds, deps: Hist
                 release()
               }
             }
-            const cached = stateCache.get(wanted.sessionId, entry => entry.persistence === identity
-              && (statRevision === undefined ? entry.revision === revision : entry.statRevision === statRevision))
+            const cached = stateCache.get(wanted.sessionId, entry => entry.persistence === identity && (statRevision === undefined ? entry.revision === revision : entry.statRevision === statRevision))
             if (cached !== undefined) {
               cached.checkedAt = Date.now()
               return pageValue(cached.state, false, wanted, cached)
             }
             const state = compactHistoryState((await foldLog(events, historyBounds(bounds))).state)
-            const entry: ColdState = {
-              persistence: identity,
-              revision,
-              ...statRevision === undefined ? {} : { statRevision },
-              state,
-              checkedAt: Date.now(),
-            }
+            const entry: ColdState = {persistence: identity, revision, ...(statRevision === undefined ? {} : {statRevision}), state, checkedAt: Date.now()}
             stateCache.set(wanted.sessionId, entry)
             return pageValue(state, false, wanted, entry)
           })
-          return reply({ ok: true, value: value ?? null })
+          return reply({ok: true, value: value ?? null})
         } catch (err) {
           return failure('gateway/internal', err instanceof Error ? err.message : String(err))
         }

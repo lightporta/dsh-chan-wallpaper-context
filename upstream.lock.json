@@ -2,25 +2,26 @@
   "upstream": {
     "name": "dsh-context",
     "repository": "https://github.com/bowenliang123/dsh-context.git",
-    "tag": "v0.98.0",
-    "commit": "c17673f1d6d7ef576769d0cc53f4fcfab72d409a",
-    "version": "0.98.0",
+    "tag": "v0.101.0",
+    "commit": "ea5e15c7f9b123f6402a24eb686cbee884151756",
+    "version": "0.101.0",
     "license": "Apache-2.0"
   },
   "vendoredPackage": "@local/dsh-deepseek-context",
-  "vendoredVersion": "0.98.0-dschan.1",
+  "vendoredVersion": "0.101.0-dschan.1",
   "suffix": "dschan.1",
   "patch": "patches/dsh-context/deepseek-chan.patch",
-  "patchSha256": "e81c3f46003e6fb2c8d2a843b950432d4a6ba4129489420d78f6a54c4f974ae5",
+  "patchSha256": "e41c926b61d45dcad595719fe391fbd93945cea1512198f39cf9b5b4378302ee",
   "integrations": [
     "nested package identity",
     "DeepSeek-chan skin stylesheet",
     "/ds-context alias",
-    "HUD opens embedded context panel"
+    "HUD opens embedded context panel",
+    "DSH 0.3.x and 0.4.0 dual compatibility"
   ],
   "built": {
-    "hostSha256": "4f2af2c222c583f4d55bff42e9517b40d049dfc549a23712de37f78d9c9b0915",
-    "clientSha256": "ea5608a7e1fb45314f43e0075e7ea057ab8f2be31acc603a8489df9e76aa3661"
+    "hostSha256": "b8db1422c6a1279012c21d788614acef55d9760dd5f63ddf24de09750018f323",
+    "clientSha256": "091cca3dc76859736baf88a8f21e6a3ba2d30d989c5ae800bc2c026deb14ed43"
   },
-  "syncedAt": "2026-12-21T20:14:07.414Z"
+  "syncedAt": "2026-12-27T12:05:00.000Z"
 }

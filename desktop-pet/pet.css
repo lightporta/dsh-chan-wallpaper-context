@@ -40,7 +40,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
   transform-origin: 50% 100%;
   -webkit-app-region: no-drag;
   filter: drop-shadow(0 12px 10px rgba(18, 36, 82, .24));
-  animation: dsc-idle 4.4s ease-in-out infinite;
+  animation: dsc-idle 3.68s ease-in-out infinite;
   touch-action: none;
   will-change: transform;
 }
@@ -55,7 +55,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
   transform: translateX(-50%);
   pointer-events: none;
   opacity: 0;
-  transition: opacity .12s ease;
+  transition: opacity .08s ease;
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -75,7 +75,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 #pet[data-mood="sad"] { animation: dsc-sad 2.8s ease-in-out infinite; }
 #pet.working { animation: dsc-work .38s ease-in-out infinite; }
 #pet.thinking { animation: dsc-think 2.4s ease-in-out infinite; }
-#pet.walking { animation: dsc-walk .58s cubic-bezier(.44, 0, .56, 1) infinite !important; }
+#pet.walking { animation: dsc-walk .60s cubic-bezier(.42, 0, .58, 1) infinite !important; }
 #pet.patting { animation: dsc-pat .46s cubic-bezier(.2, .9, .3, 1.2) 2; }
 #pet.sleeping {
   animation: dsc-sleep 3.6s ease-in-out infinite;
@@ -169,9 +169,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 
 @keyframes dsc-idle {
   0%, 100% { transform: translateY(0) scaleY(1) scaleX(1); }
-  28% { transform: translateY(-3px) scaleY(1.015) scaleX(.992); }
-  56% { transform: translateY(0) scaleY(.994) scaleX(1.005); }
-  78% { transform: translateY(-1.5px) rotate(-.6deg); }
+  25% { transform: translateY(-1.5px) scaleY(1.007) scaleX(.997); }
+  50% { transform: translateY(0) scaleY(.996) scaleX(1.003); }
+  75% { transform: translateY(-1px) rotate(-.4deg); }
 }
 @keyframes dsc-happy {
   0%, 100% { transform: translateY(0) scale(1.02, .97); }
@@ -186,10 +186,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
   50% { transform: rotate(1.6deg) translateY(-4px); }
 }
 @keyframes dsc-walk {
-  0%, 100% { transform: translateY(0) rotate(-2.2deg) scale(1.01, .985); }
-  25% { transform: translateY(-7px) rotate(-.4deg) scale(.995, 1.012); }
-  50% { transform: translateY(-1px) rotate(2.2deg) scale(.988, 1.016); }
-  75% { transform: translateY(-6px) rotate(.4deg) scale(.995, 1.01); }
+  0%, 100% { transform: translateY(0) rotate(-1.4deg) scale(1.008, .99); }
+  25% { transform: translateY(-5px) rotate(-.2deg) scale(.996, 1.01); }
+  50% { transform: translateY(0) rotate(1.4deg) scale(.992, 1.01); }
+  75% { transform: translateY(-5px) rotate(.2deg) scale(.996, 1.01); }
 }
 
 #dust { position: absolute; z-index: 1; left: 50%; bottom: 4px; width: 210px; height: 28px; transform: translateX(-50%); pointer-events: none; }
@@ -197,9 +197,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 #dust i:nth-child(1) { left: 22px; }
 #dust i:nth-child(2) { left: 96px; width: 9px; height: 5px; }
 #dust i:nth-child(3) { right: 18px; }
-#pet.walking #dust i { animation: dsc-dust .58s ease-out infinite; }
-#pet.walking #dust i:nth-child(2) { animation-delay: .19s; }
-#pet.walking #dust i:nth-child(3) { animation-delay: .36s; }
+#pet.walking #dust i { animation: dsc-dust .60s ease-out infinite; }
+#pet.walking #dust i:nth-child(2) { animation-delay: .20s; }
+#pet.walking #dust i:nth-child(3) { animation-delay: .38s; }
 @keyframes dsc-dust {
   0% { opacity: .5; transform: translate(0, 0) scale(.55); }
   70% { opacity: .3; }
@@ -277,5 +277,5 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 }
 @keyframes dsc-zzz {
   0%, 100% { transform: translateY(4px) rotate(-5deg); opacity: .65; }
-  50% { transform: translateY(-8px) rotate(4deg); opacity: 1; }
+  50% { transform: translateY(-8px) rotate(4deg); }
 }

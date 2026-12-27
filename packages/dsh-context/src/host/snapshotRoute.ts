@@ -1,11 +1,11 @@
-import type { Context } from '@deepseek-ai/cordis'
-import type { BackfillHandle } from './backfill'
-import { cachedFaceOf, type ListRecordLike, type SessionQueryFace, type SnapshotProjectionsFace } from './faces'
-import { corpusRevisionOf, revisionOf, type HostSession } from './overviewCorpus'
-import { identityKey, statHostOf, type OverviewCache } from './overviewCache'
-import { withCost, type CostSource } from './cost'
-import { asRecord } from './record'
-import { failure, mountPostRoute, readBody, reply } from './postRoute'
+import type {Context} from '@deepseek-ai/cordis'
+import type {BackfillHandle} from './backfill'
+import {withCost, type CostSource} from './cost'
+import {cachedFaceOf, type ListRecordLike, type SessionQueryFace, type SnapshotProjectionsFace} from './faces'
+import {identityKey, statHostOf, type OverviewCache} from './overviewCache'
+import {corpusRevisionOf, revisionOf, type HostSession} from './overviewCorpus'
+import {failure, mountPostRoute, readBody, reply} from './postRoute'
+import {asRecord} from './record'
 
 export const SNAPSHOT_ROUTE = '/api/dsh-context/snapshot'
 
@@ -25,9 +25,22 @@ function compactCountsOf(value: unknown): Record<string, number> | undefined {
 }
 
 const COMPACT_TIMING_FIELDS = [
-  'wallMs', 'ttftMs', 'genMs', 'calls', 'toolsMs', 'toolCalls',
-  'reasoningMs', 'reasoningBlocks', 'textMs', 'textBlocks', 'toolArgMs', 'toolArgBlocks',
-  'toolBusyMs', 'idleMs', 'speedTokens', 'speedMs',
+  'wallMs',
+  'ttftMs',
+  'genMs',
+  'calls',
+  'toolsMs',
+  'toolCalls',
+  'reasoningMs',
+  'reasoningBlocks',
+  'textMs',
+  'textBlocks',
+  'toolArgMs',
+  'toolArgBlocks',
+  'toolBusyMs',
+  'idleMs',
+  'speedTokens',
+  'speedMs',
 ] as const
 
 function compactTimingOf(value: unknown): Record<string, unknown> | undefined {
@@ -46,7 +59,7 @@ function compactTimingOf(value: unknown): Record<string, unknown> | undefined {
 function compactTimelineOf(value: unknown): Record<string, unknown> | undefined {
   const view = asRecord(value)
   if (view === null) return undefined
-  const compact: Record<string, unknown> = { ok: view.ok === undefined ? true : view.ok }
+  const compact: Record<string, unknown> = {ok: view.ok === undefined ? true : view.ok}
   const current = asRecord(view.current)
   if (current !== null) compact.current = current
   if (typeof view.contextWindow === 'number' && Number.isFinite(view.contextWindow)) compact.contextWindow = view.contextWindow
@@ -64,7 +77,7 @@ function compactTimelineOf(value: unknown): Record<string, unknown> | undefined 
   const costRead = asRecord(view.costRead)
   if (costRead !== null) {
     const usd = typeof costRead.usd === 'number' && Number.isFinite(costRead.usd) ? costRead.usd : null
-    compact.costRead = { usd, ready: costRead.ready === true }
+    compact.costRead = {usd, ready: costRead.ready === true}
   }
   return compact
 }
@@ -80,13 +93,8 @@ function wantedIdsOf(body: Record<string, unknown>): Set<string> | null | undefi
   return wanted.size > 0 ? wanted : undefined
 }
 
-export function watchSnapshotRoute(
-  ctx: Context,
-  backfill?: BackfillHandle,
-  ownCache?: OverviewCache,
-  cost?: CostSource,
-): void {
-  let servedRequests: { revision: string; keys: Set<string> } | null = null
+export function watchSnapshotRoute(ctx: Context, backfill?: BackfillHandle, ownCache?: OverviewCache, cost?: CostSource): void {
+  let servedRequests: {revision: string; keys: Set<string>} | null = null
   mountPostRoute({
     ctx,
     deps: ['connection', 'sessionQuery', 'sessions', 'sessionProjectionCache', 'sessionProjections'],
@@ -96,27 +104,23 @@ export function watchSnapshotRoute(
       const query = c.get('sessionQuery') as SessionQueryFace
       const cache = cachedFaceOf(c.get('sessionProjectionCache'), c.get('sessionProjections'))
       const projections = c.get('sessionProjections') as SnapshotProjectionsFace
-      const sessions = c.get('sessions') as { get(id: string): unknown }
+      const sessions = c.get('sessions') as {get(id: string): unknown}
       const listSessions = query.listSessions.bind(query)
       const snapshotOf = projections.snapshot.bind(projections)
       const cachedOf = cache === undefined ? undefined : cache.cachedSnapshot.bind(cache)
       const getSession = sessions.get.bind(sessions)
-      const cacheHost = statHostOf(c.get('sessionPersistence'))
-
       return async (request: Request): Promise<Response> => {
+        const cacheHost = statHostOf(c.get('sessionPersistence'))
         const read = await readBody(request)
         if (!read.ok) return read.response
-        const body = read.body !== null && typeof read.body === 'object' && !Array.isArray(read.body)
-          ? read.body as Record<string, unknown>
-          : undefined
+        const body = read.body !== null && typeof read.body === 'object' && !Array.isArray(read.body) ? (read.body as Record<string, unknown>) : undefined
         const wanted = body === undefined ? undefined : wantedIdsOf(body)
-        if (wanted === null)
-          return failure('dsh-context/bad-request', `at most ${String(SNAPSHOT_IDS_MAX)} ids per request`)
+        if (wanted === null) return failure('dsh-context/bad-request', `at most ${String(SNAPSHOT_IDS_MAX)} ids per request`)
         const requestedRevision = typeof body?.revision === 'string' && body.revision !== '' ? body.revision : undefined
         const servedKey = wanted === undefined ? 'all' : [...wanted].sort().join('\u0000')
         try {
           const records = await listSessions()
-          if (!Array.isArray(records)) return reply({ ok: true, value: {} })
+          if (!Array.isArray(records)) return reply({ok: true, value: {}})
           const candidates = new Set<string>()
           for (const record of records as (ListRecordLike | null)[]) {
             const id = asRecord(record?.header)?.id
@@ -138,26 +142,23 @@ export function watchSnapshotRoute(
           const baseRevision = corpusRevisionOf(records, getSession, backfill?.version() ?? 0)
           const pricingKey = cost === undefined ? '' : cost.ready() ? `ready${cost.version?.() ?? 0}` : 'cold'
           const revision = revisionOf([baseRevision, sourceKey, pricingKey])
-          if (requestedRevision !== undefined && requestedRevision === revision
-            && servedRequests?.revision === revision && servedRequests.keys.has(servedKey))
-            return reply({ ok: true, value: {}, revision, unchanged: true })
+          if (requestedRevision !== undefined && requestedRevision === revision && servedRequests?.revision === revision && servedRequests.keys.has(servedKey))
+            return reply({ok: true, value: {}, revision, unchanged: true})
           const values: Record<string, Record<string, unknown>> = {}
           for (const record of records as (ListRecordLike | null)[]) {
             const header = asRecord(record?.header)
             const id = typeof header?.id === 'string' ? header.id : undefined
-            if (id === undefined || wanted !== undefined && !wanted.has(id)) continue
+            if (id === undefined || (wanted !== undefined && !wanted.has(id))) continue
             let served: Record<string, unknown> | null = null
             try {
               const session = getSession(id)
-              if (session !== undefined)
-                served = asRecord(snapshotOf(session, SNAPSHOT_KEYS)?.values)
+              if (session !== undefined) served = asRecord(snapshotOf(session, SNAPSHOT_KEYS)?.values)
               else {
                 const materialization = materialized.get(id)?.materialization
                 if (materialization !== undefined) {
                   const timeline = asRecord(materialization.values.contextTimeline)
-                  served = { ...materialization.values, ...timeline === null ? {} : { contextTimeline: withCost(cost, timeline) } }
-                } else if (!stale.has(id) && cachedOf !== undefined)
-                  served = asRecord(cachedOf(header, SNAPSHOT_KEYS)?.values)
+                  served = {...materialization.values, ...(timeline === null ? {} : {contextTimeline: withCost(cost, timeline)})}
+                } else if (!stale.has(id) && cachedOf !== undefined) served = asRecord(cachedOf(header, SNAPSHOT_KEYS)?.values)
               }
             } catch {
               continue
@@ -169,8 +170,8 @@ export function watchSnapshotRoute(
             if (served.contextActivity !== undefined) picked.contextActivity = served.contextActivity
             if (Object.keys(picked).length > 0) values[id] = picked
           }
-          servedRequests = { revision, keys: new Set([servedKey]) }
-          return reply({ ok: true, value: values, revision })
+          servedRequests = {revision, keys: new Set([servedKey])}
+          return reply({ok: true, value: values, revision})
         } catch (err) {
           return failure('gateway/internal', err instanceof Error ? err.message : String(err))
         }

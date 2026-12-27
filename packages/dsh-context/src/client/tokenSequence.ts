@@ -1,5 +1,5 @@
-import { billedLedger, type GeneratedTokens } from './categories'
-import type { ContextBreakdown, RequestRecord, Snapshot, SurfaceNode, TokenUsage } from '../shared/types'
+import type {ContextBreakdown, RequestRecord, Snapshot, SurfaceNode, TokenUsage} from '../shared/types'
+import {billedLedger, type GeneratedTokens} from './categories'
 
 export type TokenSequenceKey = 'system' | 'tools' | 'user' | 'inject' | 'skill' | 'toolCalls' | 'thinking' | 'answers'
 
@@ -30,7 +30,7 @@ export interface TokenSequenceCompleteness {
   droppedNodes: number
   nodes: readonly SurfaceNode[]
   requests: readonly RequestRecord[]
-  counts?: { steps?: number }
+  counts?: {steps?: number}
 }
 
 export function tokenWindowCompleteOf(data: TokenSequenceCompleteness): boolean {
@@ -46,33 +46,32 @@ type SliceMeta = Pick<TokenSequenceSlice, 'hint' | 'turn' | 'step' | 'generated'
 
 export function allocateTokenTotal(total: number, weights: readonly number[]): Allocation {
   const values = weights.map(() => 0)
-  if (!(total > 0)) return { values, rest: 0 }
+  if (!(total > 0)) return {values, rest: 0}
   const safe = weights.map(weight => Math.max(0, weight))
   let sum = 0
   for (const weight of safe) sum += weight
-  if (!(sum > 0)) return { values, rest: total }
+  if (!(sum > 0)) return {values, rest: total}
   let used = 0
   for (let i = 0; i < safe.length; i++) {
-    const count = Math.floor(total * safe[i] / sum)
+    const count = Math.floor((total * safe[i]) / sum)
     values[i] = count
     used += count
   }
   const target = safe.findIndex(weight => weight > 0)
   values[target] += total - used
-  return { values, rest: 0 }
+  return {values, rest: 0}
 }
 
 function turnStepFieldsOf(request: RequestRecord): Pick<TokenSequenceSlice, 'turn' | 'step'> {
-  return request.turn !== undefined && request.step !== undefined ? { turn: request.turn, step: request.step } : {}
+  return request.turn !== undefined && request.step !== undefined ? {turn: request.turn, step: request.step} : {}
 }
 
 function hintFieldsOf(hint: string | undefined): Pick<TokenSequenceSlice, 'hint'> {
-  return hint === undefined || hint === '' ? {} : { hint }
+  return hint === undefined || hint === '' ? {} : {hint}
 }
 
 export function tokenSequenceModelOf(input: TokenSequenceInput): TokenSequenceModel {
-  if (input.usage === null || input.nodes === undefined || input.nodes.length === 0)
-    return { slices: [], turnEnds: new Map() }
+  if (input.usage === null || input.nodes === undefined || input.nodes.length === 0) return {slices: [], turnEnds: new Map()}
   const nodes = input.nodes
   const requests = input.requests ?? []
   const ledger = billedLedger(input.current, input.breakdown, input.usage, input.generated ?? {})
@@ -82,16 +81,35 @@ export function tokenSequenceModelOf(input: TokenSequenceInput): TokenSequenceMo
   const skillNodes = nodes.filter(node => node.cat === 'skill')
   const assistantNodes = nodes.filter(node => node.cat === 'assistant')
   const toolNodes = nodes.filter(node => node.cat === 'tool')
-  const userAlloc = allocateTokenTotal(prompt.user, userNodes.map(node => node.tokens))
-  const injectAlloc = allocateTokenTotal(prompt.inject, injectNodes.map(node => node.tokens))
-  const skillAlloc = allocateTokenTotal(prompt.skill, skillNodes.map(node => node.tokens))
-  const toolAlloc = allocateTokenTotal(prompt.tool, toolNodes.map(node => node.tokens))
-  const thinkingAlloc = allocateTokenTotal(ledger.promptAssistant.thinking, assistantNodes.map(node => node.reasoning ?? 0))
-  const answersAlloc = allocateTokenTotal(ledger.promptAssistant.answers, assistantNodes.map(node => node.answerTokens ?? 0))
-  const callsAlloc = allocateTokenTotal(ledger.promptAssistant.calls, assistantNodes.map(node => node.callTokens ?? 0))
-  const orderedRequests = requests
-    .map((request, index) => ({ request, index }))
-    .sort((a, b) => a.request.seq - b.request.seq)
+  const userAlloc = allocateTokenTotal(
+    prompt.user,
+    userNodes.map(node => node.tokens),
+  )
+  const injectAlloc = allocateTokenTotal(
+    prompt.inject,
+    injectNodes.map(node => node.tokens),
+  )
+  const skillAlloc = allocateTokenTotal(
+    prompt.skill,
+    skillNodes.map(node => node.tokens),
+  )
+  const toolAlloc = allocateTokenTotal(
+    prompt.tool,
+    toolNodes.map(node => node.tokens),
+  )
+  const thinkingAlloc = allocateTokenTotal(
+    ledger.promptAssistant.thinking,
+    assistantNodes.map(node => node.reasoning ?? 0),
+  )
+  const answersAlloc = allocateTokenTotal(
+    ledger.promptAssistant.answers,
+    assistantNodes.map(node => node.answerTokens ?? 0),
+  )
+  const callsAlloc = allocateTokenTotal(
+    ledger.promptAssistant.calls,
+    assistantNodes.map(node => node.callTokens ?? 0),
+  )
+  const orderedRequests = requests.map((request, index) => ({request, index})).sort((a, b) => a.request.seq - b.request.seq)
   const outputWeights = requests.map(request => request.output ?? 0)
   const outThinking = allocateTokenTotal(ledger.output.thinking, outputWeights)
   const outAnswers = allocateTokenTotal(ledger.output.answers, outputWeights)
@@ -101,7 +119,7 @@ export function tokenSequenceModelOf(input: TokenSequenceInput): TokenSequenceMo
   let tokens = 0
   const push = (key: TokenSequenceKey, value: number, meta: SliceMeta = {}): void => {
     if (value > 0) {
-      slices.push({ key, value, ...meta })
+      slices.push({key, value, ...meta})
       tokens += value
     }
   }
@@ -112,7 +130,7 @@ export function tokenSequenceModelOf(input: TokenSequenceInput): TokenSequenceMo
   }
   const emitOutput = (requestIndex: number): void => {
     const request = requests[requestIndex]
-    const meta: SliceMeta = { ...turnStepFieldsOf(requests[requestIndex]), generated: true }
+    const meta: SliceMeta = {...turnStepFieldsOf(requests[requestIndex]), generated: true}
     pushAssistant(meta, outThinking.values[requestIndex], outAnswers.values[requestIndex], outCalls.values[requestIndex])
     outThinking.values[requestIndex] = 0
     outAnswers.values[requestIndex] = 0
@@ -148,9 +166,7 @@ export function tokenSequenceModelOf(input: TokenSequenceInput): TokenSequenceMo
       push('toolCalls', toolAlloc.values[toolIndex], hintFieldsOf(node.tool))
       toolIndex++
     } else {
-      const first = nextRequest < orderedRequests.length && orderedRequests[nextRequest].request.seq === node.seq
-        ? orderedRequests[nextRequest]
-        : undefined
+      const first = nextRequest < orderedRequests.length && orderedRequests[nextRequest].request.seq === node.seq ? orderedRequests[nextRequest] : undefined
       const meta = first === undefined ? {} : turnStepFieldsOf(first.request)
       pushAssistant(meta, thinkingAlloc.values[assistantIndex], answersAlloc.values[assistantIndex], callsAlloc.values[assistantIndex])
       if (first !== undefined) {
@@ -173,6 +189,6 @@ export function tokenSequenceModelOf(input: TokenSequenceInput): TokenSequenceMo
   push('answers', answersAlloc.rest)
   push('toolCalls', toolAlloc.rest)
   push('toolCalls', callsAlloc.rest)
-  pushAssistant({ generated: true }, outThinking.rest, outAnswers.rest, outCalls.rest)
-  return { slices, turnEnds }
+  pushAssistant({generated: true}, outThinking.rest, outAnswers.rest, outCalls.rest)
+  return {slices, turnEnds}
 }

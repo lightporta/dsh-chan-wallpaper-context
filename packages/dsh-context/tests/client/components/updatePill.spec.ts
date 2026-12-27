@@ -1,18 +1,19 @@
-import { createElement as h } from 'react'
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { afterEach, beforeEach, describe, test, vi } from 'vitest'
-import { assertElementCount, assertElementText, flush, makeKit, mount, query } from '../helpers/kit'
-import { asClientCtx, TestClientCtx } from '../helpers/harness'
-import { stubVersion } from './versionHarness'
+import {createElement as h} from 'react'
+import {afterEach, beforeEach, describe, test, vi} from 'vitest'
+import {asClientCtx, TestClientCtx} from '../helpers/harness'
+import {assertElementCount, assertElementText, flush, makeKit, mount, query} from '../helpers/kit'
+import {stubVersion} from './versionHarness'
 
 ;(globalThis as Record<string, unknown>).__DSH_CTX_VERSION__ = '1.0.0'
-const { resetVersionSource } = await import('../../../src/client/versionSource')
-const { makeUpdatePill } = await import('../../../src/client/components/updatePill')
+const {resetVersionSource} = await import('../../../src/client/versionSource')
+const {makeUpdatePill} = await import('../../../src/client/components/updatePill')
 
 const UpdatePill = makeUpdatePill(makeKit(), asClientCtx(new TestClientCtx()))
 
 function fireClick(el: HTMLElement): void {
-  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+  el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}))
 }
 
 beforeEach(() => {
@@ -29,13 +30,21 @@ describe('UpdatePill', () => {
   test('a newer version paints the capsule jumping to the Plugins page', async () => {
     const fetchMock = stubVersion('1.1.0')
     const opened: string[] = []
-    const nav = new TestClientCtx({ services: { pluginNavigation: { openBundle: (name: string) => { opened.push(name) } } } })
+    const nav = new TestClientCtx({
+      services: {
+        pluginNavigation: {
+          openBundle: (name: string) => {
+            opened.push(name)
+          },
+        },
+      },
+    })
     const Pill = makeUpdatePill(makeKit(), asClientCtx(nav))
     const m = await mount(h(Pill, {}))
     await flush()
     assert.equal(fetchMock.mock.calls.length, 1)
     assert.equal(String(fetchMock.mock.calls[0]?.[0]), 'api/dsh-context/version')
-    assert.deepEqual(JSON.parse((fetchMock.mock.calls[0]?.[1] as { body: string }).body), {})
+    assert.deepEqual(JSON.parse((fetchMock.mock.calls[0]?.[1] as {body: string}).body), {})
     const pill = query(m.container, '.lc-ov-update')
     assert.equal(pill.getAttribute('href'), 'https://github.com/bowenliang123/dsh-context/releases/latest')
     assert.equal(pill.getAttribute('target'), '_blank')
@@ -46,7 +55,9 @@ describe('UpdatePill', () => {
     assert.equal(pill.getAttribute('data-lc-tip-side'), 'bottom')
     assert.equal(pill.getAttribute('aria-label'), pill.getAttribute('data-lc-tip'))
     let prevented: boolean | null = null
-    m.container.addEventListener('click', event => { prevented = (event as MouseEvent).defaultPrevented })
+    m.container.addEventListener('click', event => {
+      prevented = (event as MouseEvent).defaultPrevented
+    })
     fireClick(pill)
     assert.deepEqual(opened, ['dsh-context'], 'the pill jumps through the Plugins panel navigator')
     assert.equal(prevented, true, 'the GitHub release-notes link stays unpainted')
@@ -60,7 +71,9 @@ describe('UpdatePill', () => {
     await flush()
     const pill = query(m.container, '.lc-ov-update')
     let prevented: boolean | null = null
-    m.container.addEventListener('click', event => { prevented = (event as MouseEvent).defaultPrevented })
+    m.container.addEventListener('click', event => {
+      prevented = (event as MouseEvent).defaultPrevented
+    })
     fireClick(pill)
     assert.equal(prevented, false, 'the release-notes link keeps its default action')
     await m.unmount()

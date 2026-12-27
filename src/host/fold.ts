@@ -113,7 +113,27 @@ function finiteCount(value: unknown): value is number {
 }
 
 function sanitizeCount(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return 0
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.floor(value))
+}
+
+function extractShadowClaim(data: any): SurfaceClaim | null {
+  const range = data?.shadowedRange
+  if (isObject(range) && typeof range.start === 'number' && typeof range.end === 'number') {
+    return { start: range.start, end: range.end, tokens: sanitizeCount(data?.shadowedTokenCount) }
+  }
+  if (Array.isArray(data?.shadowedSeqs) && data.shadowedSeqs.length > 0) {
+    const seqs = data.shadowedSeqs.filter((item: unknown): item is number => typeof item === 'number' && Number.isFinite(item))
+    if (seqs.length > 0) {
+      let start = seqs[0], end = seqs[0]
+      for (const s of seqs) {
+        if (s < start) start = s
+        if (s > end) end = s
+      }
+      return { start, end, tokens: sanitizeCount(data?.shadowedTokenCount) }
+    }
+  }
+  return null
 }
 
 function schema<T>(validator: (value: unknown) => value is T): TelemetrySchema<T> {
@@ -423,12 +443,12 @@ function applyUsage(state: TelemetryState, event: MinimalEvent): TelemetryState 
   const pricing = state.pricing
 
   const nextUsage: UsageTotals = {
-    inputTokens: use.inputTokens - (previous?.inputTokens ?? 0) + sample.buckets.inputTokens,
-    cacheReadTokens: use.cacheReadTokens - (previous?.cacheReadTokens ?? 0) + sample.buckets.cacheReadTokens,
-    cacheWriteTokens: use.cacheWriteTokens - (previous?.cacheWriteTokens ?? 0) + sample.buckets.cacheWriteTokens,
-    outputTokens: use.outputTokens - (previous?.outputTokens ?? 0) + sample.buckets.outputTokens,
-    samples: use.samples - (previous ? 1 : 0) + 1,
-    cacheKnownSamples: use.cacheKnownSamples - (previous ? 1 : 0) + (sample.cacheKnown ? 1 : 0),
+    inputTokens: sanitizeCount(use.inputTokens - (previous?.inputTokens ?? 0) + sample.buckets.inputTokens),
+    cacheReadTokens: sanitizeCount(use.cacheReadTokens - (previous?.cacheReadTokens ?? 0) + sample.buckets.cacheReadTokens),
+    cacheWriteTokens: sanitizeCount(use.cacheWriteTokens - (previous?.cacheWriteTokens ?? 0) + sample.buckets.cacheWriteTokens),
+    outputTokens: sanitizeCount(use.outputTokens - (previous?.outputTokens ?? 0) + sample.buckets.outputTokens),
+    samples: sanitizeCount(use.samples - (previous ? 1 : 0) + 1),
+    cacheKnownSamples: sanitizeCount(use.cacheKnownSamples - (previous ? 1 : 0) + (sample.cacheKnown ? 1 : 0)),
   }
   const cost = estimateCost(state.route, sample.buckets)
   const priced = cost !== null
@@ -529,10 +549,7 @@ export function foldTelemetry(state: TelemetryState, event: MinimalEvent): Telem
     case 'compaction/summary': {
       const data = event.data
       const id = typeof data?.compactionId === 'string' ? data.compactionId : String(data?.compactionId ?? event.seq)
-      const range = data?.shadowedRange
-      const claim = isObject(range) && typeof range.start === 'number' && typeof range.end === 'number'
-        ? { start: range.start, end: range.end, tokens: sanitizeCount(data?.shadowedTokenCount) }
-        : null
+      const claim = extractShadowClaim(data)
       return cloneState(state, {
         pendingCompact: {
           id, startSeq: event.seq, startTime: event.time, turn: null,
@@ -558,10 +575,7 @@ export function foldTelemetry(state: TelemetryState, event: MinimalEvent): Telem
     }
     case 'compaction/prune': {
       const data = event.data
-      const range = data?.shadowedRange
-      const claim = isObject(range) && typeof range.start === 'number' && typeof range.end === 'number'
-        ? { start: range.start, end: range.end, tokens: sanitizeCount(data?.shadowedTokenCount) }
-        : null
+      const claim = extractShadowClaim(data)
       const tokenDelta = -sanitizeCount(data?.shadowedTokenCount)
       let next = cloneState(state, { surfaceClaim: claim })
       next = cloneState(next, appendEvent(next, 'prune', event.seq, event.time, null, tokenDelta, null))

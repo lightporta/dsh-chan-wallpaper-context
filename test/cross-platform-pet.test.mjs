@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import {
   hasGraphicalDisplay,
+  petControlsMode,
   portableElectronBinaryPath,
   resolvePetDataDir,
   resolvePetLaunchSpec,
   sanitizeElectronEnv,
   shouldForceXWayland,
-  shouldSpawnThroughShell,
 } from '../src/host/pet.ts'
 
 test('resolvePetDataDir selects standard per-OS user config directories and respects overrides', () => {
@@ -40,16 +41,12 @@ test('hasGraphicalDisplay blocks headless Linux while allowing X11, Wayland, Win
   assert.equal(shouldForceXWayland('linux', { DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' }), true)
   assert.equal(shouldForceXWayland('linux', { DISPLAY: ':0' }), false)
   assert.equal(shouldForceXWayland('win32', { DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' }), false)
-  assert.equal(shouldSpawnThroughShell('C:\\Users\\alice\\AppData\\Roaming\\npm\\electron.cmd', 'win32'), true)
-  assert.equal(shouldSpawnThroughShell('C:\\pet\\runtime\\electron.exe', 'win32'), false)
-  assert.equal(shouldSpawnThroughShell('/usr/bin/electron.cmd', 'linux'), false)
 })
 
 test('resolvePetLaunchSpec picks native AppKit on macOS and strips ELECTRON_RUN_AS_NODE on Windows & Linux', () => {
   const appDir = '/plugin/desktop-pet'
   const dataDir = '/data/pet'
 
-  // macOS prefers native DSHChanPet.app
   const macNativeFiles = new Set([join(appDir, 'DSHChanPet.app', 'Contents', 'MacOS', 'dsh-chan-pet')])
   const macSpec = resolvePetLaunchSpec({
     appDir,
@@ -63,7 +60,6 @@ test('resolvePetLaunchSpec picks native AppKit on macOS and strips ELECTRON_RUN_
   assert.equal(macSpec.kind, 'native-macos')
   assert.deepEqual(macSpec.args, [])
 
-  // Windows resolves portable Electron runtime and strips ELECTRON_RUN_AS_NODE
   const winExe = portableElectronBinaryPath(dataDir, 'win32')
   const winFiles = new Set([join(appDir, 'electron-main.cjs'), winExe])
   const winSpec = resolvePetLaunchSpec({
@@ -81,7 +77,19 @@ test('resolvePetLaunchSpec picks native AppKit on macOS and strips ELECTRON_RUN_
   assert.equal('ELECTRON_RUN_AS_NODE' in winSpec.env, false)
   assert.equal(winSpec.env.DSH_CHAN_PET_APP_DIR, appDir)
 
-  // Linux under XWayland prepends --ozone-platform=x11 before the entry script
+  const winCmdShim = 'C:\\Users\\alice\\AppData\\Roaming\\npm\\electron.cmd'
+  const winCmdFiles = new Set([join(appDir, 'electron-main.cjs'), winCmdShim])
+  const winCmdSpec = resolvePetLaunchSpec({
+    appDir,
+    dataDir,
+    platform: 'win32',
+    env: { DSH_CHAN_PET_ELECTRON_PATH: winCmdShim },
+    parentPid: 4321,
+    fileExists: p => winCmdFiles.has(p),
+  })
+  assert.ok(winCmdSpec)
+  assert.equal(winCmdSpec.useShell, true)
+
   const linuxExe = join(appDir, 'runtime', 'electron')
   const linuxFiles = new Set([join(appDir, 'electron-main.cjs'), linuxExe])
   const linuxSpec = resolvePetLaunchSpec({
@@ -97,4 +105,27 @@ test('resolvePetLaunchSpec picks native AppKit on macOS and strips ELECTRON_RUN_
   assert.equal(linuxSpec.command, linuxExe)
   assert.deepEqual(linuxSpec.args, ['--ozone-platform=x11', join(appDir, 'electron-main.cjs')])
   assert.equal(sanitizeElectronEnv({ ELECTRON_RUN_AS_NODE: '1', KEEP: 'ok' }, { EXTRA: '1' }).ELECTRON_RUN_AS_NODE, undefined)
+})
+
+test('Windows and Linux use built-in DSH controls (except double-click), while macOS retains native menus', async () => {
+  assert.equal(petControlsMode('darwin'), 'native')
+  assert.equal(petControlsMode('win32'), 'dsh-only')
+  assert.equal(petControlsMode('linux'), 'dsh-only')
+
+  const preload = await readFile('desktop-pet/electron-preload.cjs', 'utf8')
+  const electronMain = await readFile('desktop-pet/electron-main.cjs', 'utf8')
+  const petJs = await readFile('desktop-pet/pet.js', 'utf8')
+  const petRow = await readFile('src/client/PetRow.tsx', 'utf8')
+  const packager = await readFile('scripts/package-desktop-pet.mjs', 'utf8')
+
+  assert.ok(preload.includes("__chanPetEnv"))
+  assert.ok(electronMain.includes('IS_DSH_ONLY_CONTROLS'))
+  assert.ok(petJs.includes('DSH_ONLY_CONTROLS'))
+  assert.ok(petJs.includes("document.addEventListener('dblclick'"))
+  assert.ok(petRow.includes('dsc-pet-console'))
+  assert.ok(petRow.includes('/expression?value='))
+  assert.ok(petRow.includes('/action?value='))
+  assert.ok(petRow.includes('/scale?value='))
+  assert.ok(petRow.includes('/flags?'))
+  assert.ok(!packager.slice(packager.indexOf('const PET_ELECTRON_FILES'), packager.indexOf('function installLocalElectronDist')).includes('settings.html'))
 })

@@ -1,10 +1,10 @@
-import { useSyncExternalStore, type ReactElement } from 'react'
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import { conversationNodesOf, seatKeyOf, type ClientCtx, type ConversationNodeLike, type UseChatLike } from '../services'
-import { activateViewTab, openContextSidebar, requestContextFocus } from '../viewFocus'
-import { placementSurfaces } from '../placement'
-import type { ContextSettings } from '../settings'
-import type { ViewKit } from '../viewkit'
+import {Tooltip} from '@deepseek-ai/dsh-client-ui-primitives'
+import {useSyncExternalStore, type ReactElement} from 'react'
+import {placementSurfaces} from '../placement'
+import {conversationNodesOf, seatKeyOf, type ClientCtx, type ConversationNodeLike, type UseChatLike} from '../services'
+import type {ContextSettings} from '../settings'
+import {activateViewTab, openContextSidebar, requestContextFocus} from '../viewFocus'
+import type {ViewKit} from '../viewkit'
 
 export interface ContextJumpProps {
   messageId?: unknown
@@ -34,12 +34,8 @@ function JumpIcon(): ReactElement {
   )
 }
 
-export function makeContextJumpButton(
-  ctx: ClientCtx,
-  kit: ViewKit,
-  settings: ContextSettings,
-): (props: ContextJumpProps) => ReactElement | null {
-  const { t } = kit
+export function makeContextJumpButton(ctx: ClientCtx, kit: ViewKit, settings: ContextSettings): (props: ContextJumpProps) => ReactElement | null {
+  const {t} = kit
   const subscribeSettings = settings.store.subscribe.bind(settings.store)
   return function ContextJump(props: ContextJumpProps): ReactElement | null {
     return <ContextJumpBody key={seatKeyOf(props)} {...props} />
@@ -54,8 +50,7 @@ export function makeContextJumpButton(
     const seq = seqOfMessageId(nodes, messageId)
     const jump = (): void => {
       const sessionId = props.sessionId
-      if (seq !== null && typeof sessionId === 'string' && sessionId !== '')
-        requestContextFocus(sessionId, seq)
+      if (seq !== null && typeof sessionId === 'string' && sessionId !== '') requestContextFocus(sessionId, seq)
       if (!openContextSidebar(ctx)) activateViewTab(t('tab.context'))
     }
     return (

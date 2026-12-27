@@ -1,3 +1,8 @@
+const CONTROLS_MODE = (typeof window !== 'undefined' && window.__chanPetEnv && window.__chanPetEnv.controlsMode)
+  ? window.__chanPetEnv.controlsMode
+  : 'native'
+const DSH_ONLY_CONTROLS = CONTROLS_MODE === 'dsh-only'
+
 const LINES = {
   zh: {
     hello: [
@@ -25,7 +30,7 @@ const LINES = {
     ],
     sleep: [
       '哈啊……抱好小云朵枕头，本鱼先眯一会儿。',
-      '那我去睡啦，晚安～有大事再拍醒我。',
+      '那我去睡啦，晚安～有大事再双击拍醒我。',
     ],
     sleepRefuse: [
       '我在睡觉，别烦我……再睡五分钟……',
@@ -56,7 +61,7 @@ const LINES = {
       '吃饱饱拍拍肚皮～今天就算写十万行代码也不怕！',
     ],
     roamStart: [
-      '闲不住啦，在桌面上溜达两圈巡逻一下~',
+      '闲不住啦，迈开小短腿在桌面溜达巡逻~',
       '哒哒哒～去屏幕那边瞅瞅有没有藏小零食~',
     ],
     roamDone: [
@@ -66,7 +71,7 @@ const LINES = {
     whisper: [
       '虽然网友都叫我大肥鱼……但住在你桌面上的就这一条，得宠着。',
       '已思考用时 13 秒……哼，本鱼才不是大烧货，这叫深思熟虑！',
-      '不知道主人这会儿在忙啥，先在角落乖乖赖着吧~',
+      '不知道主人这会儿在忙啥，先摇着尾巴乖乖陪着吧~',
       '把 Token 交给本鱼看管吧，缓存命中率给你盯得明明白白！',
       '摸鱼一时爽，一直陪你摸鱼一直爽~',
       '听说有人用我当主播？哼，本鱼只给你一个人当桌面小女仆。',
@@ -98,7 +103,7 @@ const LINES = {
     ],
     sleep: [
       'Yawn... hugging my cloud pillow for a quick nap.',
-      'Going to sleep now, good night~ Pat me if you need me.',
+      'Going to sleep now, good night~ Double-click me if you need me.',
     ],
     sleepRefuse: [
       'I am sleeping, do not disturb... five more minutes...',
@@ -129,7 +134,7 @@ const LINES = {
       'Belly full and happy~ Ready for a hundred thousand lines of code!',
     ],
     roamStart: [
-      'Time to stretch my fins and patrol across your desktop~',
+      'Time to stretch my fins and trot across your desktop~',
       'Trotting over to see if any snacks are hiding on this screen~',
     ],
     roamDone: [
@@ -139,7 +144,7 @@ const LINES = {
     whisper: [
       'Everyone calls me the blue fat fish... good thing I am YOUR fat fish.',
       'Thought for 13 seconds... hmph, I am NOT a token burner, I am thorough!',
-      'Not sure what you are plotting next, so I will just hang out right here~',
+      'Not sure what you are plotting next, so I will wag my tail right here~',
       'Leave your token budget to me—I love high KV cache hits!',
       'Slacking off for a minute is fine when we do it together~',
       'Pledged to open source, clean code, and extra bowls of white rice!',
@@ -166,7 +171,7 @@ const TIME_WHISPERS = {
 
 const MOOD_LINES = {
   zh: {
-    calm: ['我会安安静静在桌面陪着你。', '今天也要一起加油哦。', '……就一口白饭，真的可以的。'],
+    calm: ['我会摇着尾巴安安静静在桌面陪着你。', '今天也要一起加油哦。', '……就一口白饭，真的可以的。'],
     happy: ['嘿嘿，今天心情超好，尾巴都停不下来！', '代码跑通啦，奖励一碗大白饭！', '哼哼，有本鱼陪着效率翻倍吧！'],
     shy: ['唔……别一直盯着本鱼看啦……', '夸、夸我也没用……好吧其实有一点点开心。', '脸有点热，肯定是你电脑散热吹过来的！'],
     angry: ['哼！再叫我大肥鱼就要鼓腮帮子了！', '谁是大烧货啊！本鱼每颗 Token 都花在刀刃上！', '叉腰！不给白饭就不准戳我！'],
@@ -179,7 +184,7 @@ const MOOD_LINES = {
     pat: ['摸到了～勉强准你再摸一下下哦。', '唔……看在你这么诚心的份上，尾巴给你晃晃~'],
   },
   en: {
-    calm: ['Quietly keeping you company on your desktop.', 'Let us make steady progress today.', '...Just one bite of rice, really.'],
+    calm: ['Wagging my tail and quietly keeping you company.', 'Let us make steady progress today.', '...Just one bite of rice, really.'],
     happy: ['Hehe, in the best mood today—my tail cannot stop wagging!', 'Clean run! That deserves a fresh bowl of rice!', 'Productivity doubles with a whale maid around, right?'],
     shy: ['Um... stop staring so closely...', 'P-praising me will not work... okay maybe a tiny bit.', 'My cheeks are only warm from your CPU exhaust!'],
     angry: ['Hmph! Call me fat fish one more time and I puff up!', 'Who is a token burner?! Every token I spend is artisanal!', 'Hands on hips! No rice, no poking!'],
@@ -194,12 +199,22 @@ const MOOD_LINES = {
 }
 
 const SPRITES = {
-  calm:      { frames: ['assets/front.png'], blink: 'assets/states/calm_blink.png' },
-  happy:     { frames: ['assets/states/happy_01.png', 'assets/states/happy_02.png'], interval: 320 },
-  pat:       { frames: ['assets/states/happy_01.png', 'assets/states/happy_02.png'], interval: 220 },
+  calm: {
+    frames: [
+      'assets/states/idle_01.png',
+      'assets/states/idle_02.png',
+      'assets/states/idle_03.png',
+      'assets/states/idle_04.png',
+    ],
+    interval: 230,
+    halfBlink: 'assets/states/idle_blink_half.png',
+    blink: 'assets/states/calm_blink.png',
+  },
+  happy:     { frames: ['assets/states/happy_01.png', 'assets/states/happy_02.png'], interval: 300 },
+  pat:       { frames: ['assets/states/happy_01.png', 'assets/states/happy_02.png'], interval: 210 },
   sleepy:    { frames: ['assets/states/sleepy_01.png', 'assets/states/sleepy_02.png'], interval: 1350 },
   dragging:  { frames: ['assets/states/drag_01.png', 'assets/states/drag_02.png'], interval: 165 },
-  walk:      { frames: ['assets/states/walk_01.png', 'assets/states/walk_02.png', 'assets/states/walk_03.png', 'assets/states/walk_04.png'], interval: 145 },
+  walk:      { frames: ['assets/states/walk_01.png', 'assets/states/walk_02.png', 'assets/states/walk_03.png', 'assets/states/walk_04.png'], interval: 150 },
   surprised: { frames: ['assets/states/surprised.png'] },
   shy:       { frames: ['assets/states/shy.png'] },
   angry:     { frames: ['assets/states/angry.png'] },
@@ -212,7 +227,11 @@ const SPRITES = {
 // Preload all sprite frames so swaps are instantaneous and flicker-free
 const PRELOADED = new Map()
 for (const entry of Object.values(SPRITES)) {
-  const urls = [...entry.frames, ...(entry.blink ? [entry.blink] : [])]
+  const urls = [
+    ...entry.frames,
+    ...(entry.halfBlink ? [entry.halfBlink] : []),
+    ...(entry.blink ? [entry.blink] : []),
+  ]
   for (const url of urls) {
     if (!PRELOADED.has(url)) {
       const img = new Image()
@@ -233,6 +252,10 @@ const pet = document.getElementById('pet')
 const frontImg = document.getElementById('front')
 const walkImg = document.getElementById('walk')
 const bubble = document.getElementById('bubble')
+
+if (DSH_ONLY_CONTROLS) {
+  pet.dataset.controls = 'dsh-only'
+}
 
 function setLanguage(lang) {
   language = lang === 'en' ? 'en' : 'zh'
@@ -289,13 +312,16 @@ let liveWorkClearTimer = 0
 let currentMood = 'calm'
 let bubbleTimer = 0
 let patTimer = 0
+let singleClickTimer = 0
 let feedTimer = 0
 let moodRevertTimer = 0
 let landTimer = 0
 let impactTimer = 0
 let spriteInterval = 0
 let blinkTimer = 0
-let blinkRestoreTimer = 0
+let blinkStepTimers = []
+let isBlinking = false
+let currentLoopFrameSrc = SPRITES.calm.frames[0]
 let dragTiltDecayTimer = 0
 let state = 'idle'
 let view = 'front'
@@ -333,6 +359,14 @@ function setView(next) {
   pet.dataset.view = next
 }
 
+function clearBlinkSequence() {
+  clearTimeout(blinkTimer)
+  blinkTimer = 0
+  for (const t of blinkStepTimers) clearTimeout(t)
+  blinkStepTimers = []
+  isBlinking = false
+}
+
 function stopRoamingVisual() {
   if (!isRoaming) return
   isRoaming = false
@@ -346,40 +380,51 @@ function stopRoamingVisual() {
 function stopSpriteLoops() {
   clearInterval(spriteInterval)
   spriteInterval = 0
-  clearTimeout(blinkTimer)
-  blinkTimer = 0
-  clearTimeout(blinkRestoreTimer)
-  blinkRestoreTimer = 0
+  clearBlinkSequence()
 }
 
 function setFrontSrc(src) {
   if (frontImg.getAttribute('src') !== src) frontImg.setAttribute('src', src)
 }
 
-function scheduleBlink(baseSrc, blinkSrc) {
+function scheduleTwoStageBlink(halfSrc, closedSrc) {
   if (reduceMotion() || isDragging || isRoaming) return
-  clearTimeout(blinkTimer)
-  const delay = 2500 + Math.random() * 2900
+  clearBlinkSequence()
+  const delay = 2600 + Math.random() * 2700
   blinkTimer = setTimeout(() => {
     if (isDragging || isRoaming || currentSpriteKey !== 'calm' || view !== 'front') return
-    setFrontSrc(blinkSrc)
-    const doubleBlink = Math.random() < 0.25
-    blinkRestoreTimer = setTimeout(() => {
-      if (currentSpriteKey !== 'calm') return
-      setFrontSrc(baseSrc)
+    const doubleBlink = Math.random() < 0.26
+    const runSingleBlink = (onDone) => {
+      isBlinking = true
+      if (halfSrc) setFrontSrc(halfSrc)
+      blinkStepTimers.push(setTimeout(() => {
+        if (currentSpriteKey !== 'calm' || isDragging || isRoaming) { isBlinking = false; return }
+        setFrontSrc(closedSrc)
+        blinkStepTimers.push(setTimeout(() => {
+          if (currentSpriteKey !== 'calm' || isDragging || isRoaming) { isBlinking = false; return }
+          if (halfSrc) setFrontSrc(halfSrc)
+          blinkStepTimers.push(setTimeout(() => {
+            isBlinking = false
+            if (currentSpriteKey === 'calm' && !isDragging && !isRoaming) {
+              setFrontSrc(currentLoopFrameSrc)
+              onDone()
+            }
+          }, 48))
+        }, 95))
+      }, halfSrc ? 45 : 0))
+    }
+
+    runSingleBlink(() => {
       if (doubleBlink) {
-        blinkTimer = setTimeout(() => {
-          if (currentSpriteKey !== 'calm' || isDragging || isRoaming) return
-          setFrontSrc(blinkSrc)
-          blinkRestoreTimer = setTimeout(() => {
-            if (currentSpriteKey === 'calm') setFrontSrc(baseSrc)
-            scheduleBlink(baseSrc, blinkSrc)
-          }, 125)
-        }, 115)
+        blinkStepTimers.push(setTimeout(() => {
+          if (currentSpriteKey === 'calm' && !isDragging && !isRoaming) {
+            runSingleBlink(() => scheduleTwoStageBlink(halfSrc, closedSrc))
+          }
+        }, 105))
       } else {
-        scheduleBlink(baseSrc, blinkSrc)
+        scheduleTwoStageBlink(halfSrc, closedSrc)
       }
-    }, 140)
+    })
   }, delay)
 }
 
@@ -388,14 +433,17 @@ function startSpriteLoop(key) {
   currentSpriteKey = key
   stopSpriteLoops()
   let idx = 0
-  setFrontSrc(spec.frames[0])
+  currentLoopFrameSrc = spec.frames[0]
+  setFrontSrc(currentLoopFrameSrc)
   if (spec.frames.length > 1 && !reduceMotion()) {
     spriteInterval = setInterval(() => {
       idx = (idx + 1) % spec.frames.length
-      setFrontSrc(spec.frames[idx])
-    }, spec.interval || 300)
-  } else if (spec.blink) {
-    scheduleBlink(spec.frames[0], spec.blink)
+      currentLoopFrameSrc = spec.frames[idx]
+      if (!isBlinking) setFrontSrc(currentLoopFrameSrc)
+    }, spec.interval || 260)
+  }
+  if (spec.blink && !reduceMotion()) {
+    scheduleTwoStageBlink(spec.halfBlink || null, spec.blink)
   }
 }
 
@@ -511,15 +559,15 @@ function think() {
 }
 
 function startRoamStroll(announce = false) {
-  if (!roamEnabled || reduceMotion() || isDragging || isRoaming || state === 'sleeping' || manualSleep || liveWorkActive) return
-  if (manualMood !== 'auto') return
+  if (!roamEnabled && !announce) return
+  if (reduceMotion() || isDragging || isRoaming || state === 'sleeping' || manualSleep || liveWorkActive) return
+  if (!announce && manualMood !== 'auto') return
   isRoaming = true
   stopSpriteLoops()
-  // Pick direction and 85..185 px gentle stroll
   if (Math.random() < 0.45) roamDir = -roamDir
-  const dist = Math.round((85 + Math.random() * 100) * roamDir)
-  const durationMs = Math.round(1300 + Math.abs(dist) * 8.5)
-  // side.png faces left natively; scaleX(-1) flips her to face right when walking right
+  const dist = Math.round((95 + Math.random() * 105) * roamDir)
+  const durationMs = Math.round(1350 + Math.abs(dist) * 8.5)
+  // side.png & walk_01..04 face left natively; scaleX(-1) flips her to face right when walking right
   pet.style.setProperty('--side-flip', dist > 0 ? '-1' : '1')
   setView('walk')
   pet.classList.add('walking')
@@ -617,6 +665,7 @@ pet.addEventListener('pointermove', event => {
   lastMoveX = event.screenX
   if (Math.abs(dx) + Math.abs(dy) > 4) {
     dragStart.moved = true
+    clearTimeout(singleClickTimer)
     beginDragVisual()
     setDragTilt(-vx * 0.9)
     clearTimeout(dragTiltDecayTimer)
@@ -652,14 +701,24 @@ function finishDrag(event) {
     return
   }
 
-  if (event && event.type === 'pointerup') pat()
+  // On Windows & Linux (DSH_ONLY_CONTROLS), only double-click triggers pet control directly;
+  // all other interactive controls live inside DeepSeek Harness Settings.
+  if (!DSH_ONLY_CONTROLS && event && event.type === 'pointerup') {
+    clearTimeout(singleClickTimer)
+    singleClickTimer = setTimeout(() => {
+      singleClickTimer = 0
+      pat()
+    }, 210)
+  }
 }
 
 pet.addEventListener('pointerup', finishDrag)
 pet.addEventListener('pointercancel', finishDrag)
 pet.addEventListener('contextmenu', event => {
   event.preventDefault()
-  window.chanPet?.menu()
+  if (!DSH_ONLY_CONTROLS) {
+    window.chanPet?.menu()
+  }
 })
 
 window.chanPet?.onDragResult(result => {
@@ -705,30 +764,35 @@ window.chanPet?.onFlags?.(flags => {
   if (typeof flags.language === 'string') setLanguage(flags.language)
 })
 
-window.addEventListener('keydown', event => {
-  if (event.metaKey || event.ctrlKey || event.altKey) return
-  const key = event.key.toLowerCase()
-  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pat() }
-  else if (key === 'z') { event.preventDefault(); (state === 'sleeping' || manualSleep) ? wakeUp(true) : sleep() }
-  else if (key === 't') { event.preventDefault(); whisperNow() }
-  else if (key === 'f') { event.preventDefault(); feedRice() }
-  else if (key === 'r') { event.preventDefault(); turn() }
-})
+if (!DSH_ONLY_CONTROLS) {
+  window.addEventListener('keydown', event => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    const key = event.key.toLowerCase()
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pat() }
+    else if (key === 'z') { event.preventDefault(); (state === 'sleeping' || manualSleep) ? wakeUp(true) : sleep() }
+    else if (key === 't') { event.preventDefault(); whisperNow() }
+    else if (key === 'f') { event.preventDefault(); feedRice() }
+    else if (key === 'r') { event.preventDefault(); turn() }
+  })
 
+  let wheelAt = 0
+  window.addEventListener('wheel', event => {
+    event.preventDefault()
+    const now = Date.now()
+    if (now - wheelAt < 110) return
+    wheelAt = now
+    window.chanPet?.resize(event.deltaY < 0 ? 'in' : 'out')
+  }, { passive: false })
+}
+
+// Double-click is preserved across macOS, Windows, and Linux as the direct pet gesture
 document.addEventListener('dblclick', event => {
   if (!event.target.closest('#pet')) return
+  clearTimeout(singleClickTimer)
+  singleClickTimer = 0
   if (state === 'sleeping' || manualSleep) wakeUp(true)
   else sleep()
 })
-
-let wheelAt = 0
-window.addEventListener('wheel', event => {
-  event.preventDefault()
-  const now = Date.now()
-  if (now - wheelAt < 110) return
-  wheelAt = now
-  window.chanPet?.resize(event.deltaY < 0 ? 'in' : 'out')
-}, { passive: false })
 
 function fitViewport() {
   const scale = Math.min(window.innerWidth / 360, window.innerHeight / 430)
@@ -767,5 +831,5 @@ setInterval(() => {
 // Desktop roaming patrol cycle: occasionally trots left/right across the desktop when idle
 setInterval(() => {
   if (!roamEnabled || isDragging || dragStart || isRoaming || liveWorkActive || manualSleep || state === 'sleeping' || manualMood !== 'auto') return
-  if (Math.random() < 0.62) startRoamStroll(false)
-}, 31000)
+  if (Math.random() < 0.65) startRoamStroll(false)
+}, 28000)

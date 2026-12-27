@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { beforeAll, describe, test } from 'vitest'
-import { BASELINES } from '../baselines'
+import {beforeAll, describe, test} from 'vitest'
+import {BASELINES} from '../baselines'
 import * as staging from './staging'
 
 const reasons = staging.skipReasons()
@@ -13,20 +13,27 @@ describe('compat matrix — the per-baseline fold vocabularies', () => {
   test('every event family the fold switches on is declared by the baselines', () => {
     const folded = staging.foldEventTypesFromSource()
     const declared = new Set(BASELINES.flatMap(b => b.foldEventTypes))
-    assert.deepEqual(folded.filter(type => !declared.has(type)), [], 'a fold case no baseline declares')
+    assert.deepEqual(
+      folded.filter(type => !declared.has(type)),
+      [],
+      'a fold case no baseline declares',
+    )
   })
 })
 
 describe.skipIf(staging.artifactsMissing())('compat matrix — bundle requires vs the declared module tables', () => {
   test.each(BASELINES)('$id: the declared table answers every bundle require', baseline => {
-    assert.deepEqual(staging.bundleRequires().filter(spec => !baseline.client.platformModules.includes(spec)), [])
+    assert.deepEqual(
+      staging.bundleRequires().filter(spec => !baseline.client.platformModules.includes(spec)),
+      [],
+    )
   })
 })
 
 describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per baseline', () => {
   beforeAll(() => {
     staging.primeBaselines(BASELINES)
-  }, 60_000)
+  }, 180_000)
 
   describe.each(BASELINES)('$id (tag $tag, cordis $cordis)', baseline => {
     let report: staging.DriverReport
@@ -38,7 +45,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       assert.deepEqual(report.keys, ['contextActivity', 'contextHeaders', 'contextTimeline'])
     })
 
-    test('host: checkpoint rows pass the tag\'s lossless-JSON cache-write gate', () => {
+    test("host: checkpoint rows pass the tag's lossless-JSON cache-write gate", () => {
       assert.equal(report.gateOk, true)
     })
 
@@ -56,16 +63,16 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       assert.equal(report.developerRestoreMatches, true)
     })
 
-    test('admission: the tag gate admits this manifest and refuses the dropped 0.1.7 line', async () => {
+    test('admission: the tag gate admits this manifest and refuses a below-floor release', async () => {
       const admission = await staging.evaluateAdmission(baseline)
-      assert.deepEqual(admission.baseline, { admitted: true, requirements: null }, 'a supported release needs no exemption')
-      assert.equal(admission.dropped.admitted, false, 'the dropped 0.1.7 line is refused')
-      assert.ok(Object.keys(admission.dropped.requirements ?? {}).length > 0, 'the refusal names its unmet requirement')
+      assert.deepEqual(admission.baseline, {admitted: true, requirements: null}, 'a supported release needs no exemption')
+      assert.equal(admission.refused.admitted, false, 'a below-floor release is refused')
+      assert.ok(Object.keys(admission.refused.requirements ?? {}).length > 0, 'the refusal names its unmet requirement')
     })
 
     test('host: hostile gateway usage keeps the served view schema-valid (issue #44)', () => {
       assert.equal(report.hostileSnapshotOk, true)
-      assert.equal(report.hostileSteps, 3, 'both hostile requests re-track in the head counts')
+      assert.equal(report.hostileSteps, 4, 'all hostile requests re-track in the head counts')
     })
 
     test('host: a poisoned upstream unit starves downstream units and throws the whole snapshot (dsh containment gap)', () => {
@@ -81,58 +88,52 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
 
     test('balance: the settings face, the DeepSeek provider row, and the signed-in account wallet service', async () => {
       const balance = baseline.balance
-      const [getFace, describeFace, redact, directory, stockHits, providerHits, service, accountProvider, bundle] = await Promise.all([
+      const expectedPkg = balance.accountLayout === 'merged' ? "'@deepseek-ai/dsh-deepseek-account'" : "'@deepseek-ai/dsh-deepseek-account-platform'"
+      const retiredPkg = balance.accountLayout === 'merged' ? "'@deepseek-ai/dsh-deepseek-account-platform'" : "'@deepseek-ai/dsh-deepseek-account'"
+      const [getFace, describeFace, redact, directory, stockHits, providerHits, accountContext, getBalanceMethod, bundle, retiredBundle] = await Promise.all([
         staging.dshHasString(baseline.tag, balance.settingsGetNeedle, balance.settingsFile),
         staging.dshHasString(baseline.tag, balance.settingsDescribeNeedle, balance.settingsFile),
         staging.dshHasString(baseline.tag, balance.settingsRedactNeedle, balance.settingsFile),
         staging.dshHasString(baseline.tag, balance.providerDirectory.needle, balance.providerDirectory.file),
-        Promise.all(balance.stockIds.ids.map(id =>
-          staging.dshHasString(baseline.tag, `id: ${id}$`, balance.stockIds.file),
-        )),
-        Promise.all(balance.providerFiles.map(provider =>
-          Promise.all(provider.needles.map(needle =>
-            staging.dshHasString(baseline.tag, needle, provider.file),
-          )),
-        )),
-        staging.dshHasString(baseline.tag, balance.account.serviceNeedle, balance.account.serviceFile),
-        staging.dshHasString(baseline.tag, balance.account.providerNeedle, balance.account.providerFile),
-        staging.dshHasString(baseline.tag, balance.account.bundleNeedle, balance.account.bundleFile),
+        Promise.all(balance.stockIds.ids.map(id => staging.dshHasString(baseline.tag, `id: ${id}$`, balance.stockIds.file))),
+        Promise.all(balance.providerFiles.map(provider => Promise.all(provider.needles.map(needle => staging.dshHasString(baseline.tag, needle, provider.file))))),
+        staging.dshHasString(baseline.tag, 'deepseekAccount: DeepSeekAccount', 'packages/**/deepseek-account/src/**'),
+        staging.dshHasString(baseline.tag, 'getBalance(client: AccountClientMetadata)', 'packages/**/deepseek-account/src/**'),
+        staging.dshHasString(baseline.tag, expectedPkg, 'packages/bundle/base/cordis.patch.yml'),
+        staging.dshHasString(baseline.tag, retiredPkg, 'packages/bundle/base/cordis.patch.yml'),
       ])
       assert.equal(getFace, balance.settingsGetPresent, 'the settings service get face')
       assert.equal(describeFace, true, 'the settings service describe face')
       assert.equal(redact, true, 'the settings service redaction option')
       assert.equal(directory, true, 'the llm provider directory face')
-      assert.equal(service, true, 'the deepseekAccount getBalance face')
-      assert.equal(accountProvider, true, 'the account getBalance implementation')
-      assert.equal(bundle, true, 'the base bundle mounts the account service')
-      for (const [index, id] of balance.stockIds.ids.entries())
-        assert.equal(stockHits[index], true, `the DeepSeek stock entry id: ${id}`)
+      assert.equal(accountContext, true, 'the deepseekAccount context service face')
+      assert.equal(getBalanceMethod, true, 'the deepseekAccount getBalance(client) method')
+      assert.equal(bundle, true, `the base bundle mounts the ${balance.accountLayout} deepseek-account package`)
+      assert.equal(retiredBundle, false, 'the base bundle omits the other account package layout')
+      for (const [index, id] of balance.stockIds.ids.entries()) assert.equal(stockHits[index], true, `the DeepSeek stock entry id: ${id}`)
       for (const [pIndex, provider] of balance.providerFiles.entries()) {
-        for (const [nIndex, needle] of provider.needles.entries())
-          assert.equal(providerHits[pIndex][nIndex], true, `provider seam: ${needle}`)
+        for (const [nIndex, needle] of provider.needles.entries()) assert.equal(providerHits[pIndex][nIndex], true, `provider seam: ${needle}`)
       }
     })
 
     test('host: the cold-fold faces of this generation exist', async () => {
       const fold = baseline.backfillFold
-      const needles = fold.sliced === 'viewCheckpoint'
-        ? [
-          [fold.registryFile, '  restore('],
-          [fold.registryFile, '  viewCheckpoint('],
-          [fold.cacheFile, '  cachedSnapshot('],
-          [fold.cacheFile, '  coldSnapshot('],
-        ]
-        : [
-          [fold.registryFile, '  getProjections('],
-          [fold.registryFile, '  getProjectionsFromCache('],
-          [fold.cacheFile, '  checkpointRowsForHeader('],
-          [fold.cacheFile, '  async write('],
-        ]
-      const hits = await Promise.all(needles.map(([file, needle]) =>
-        staging.dshHasString(baseline.tag, needle, file),
-      ))
-      for (const [index, [file, needle]] of needles.entries())
-        assert.equal(hits[index], true, `sliced-fold seam: ${needle} in ${file}`)
+      const needles =
+        fold.sliced === 'viewCheckpoint'
+          ? [
+              [fold.registryFile, '  restore('],
+              [fold.registryFile, '  viewCheckpoint('],
+              [fold.cacheFile, '  cachedSnapshot('],
+              [fold.cacheFile, '  coldSnapshot('],
+            ]
+          : [
+              [fold.registryFile, '  getProjections('],
+              [fold.registryFile, '  getProjectionsFromCache('],
+              [fold.cacheFile, '  checkpointRowsForHeader('],
+              [fold.cacheFile, '  async write('],
+            ]
+      const hits = await Promise.all(needles.map(([file, needle]) => staging.dshHasString(baseline.tag, needle, file)))
+      for (const [index, [file, needle]] of needles.entries()) assert.equal(hits[index], true, `sliced-fold seam: ${needle} in ${file}`)
     })
 
     for (const slot of staging.SLOT_SEAMS) {
@@ -144,12 +145,14 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
     test('client: the preferences card seat and transport match the generation', async () => {
       const settings = baseline.settings
       const [cardSlot, transport] = await Promise.all([
-        Promise.all(settings.cardSlotFiles.map(pattern =>
-          staging.dshHasString(baseline.tag, `'${settings.cardSlot}'`, pattern),
-        )),
+        Promise.all(settings.cardSlotFiles.map(pattern => staging.dshHasString(baseline.tag, `'${settings.cardSlot}'`, pattern))),
         staging.dshHasString(baseline.tag, `'${settings.transport}'`, settings.transportFile),
       ])
-      assert.equal(cardSlot.some(present => present), true, `the card slot "${settings.cardSlot}" is declared on this generation`)
+      assert.equal(
+        cardSlot.some(present => present),
+        true,
+        `the card slot "${settings.cardSlot}" is declared on this generation`,
+      )
       assert.equal(transport, settings.transportPresent, `the settings transport "${settings.transport}"`)
     })
 
@@ -166,12 +169,17 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
     })
 
     test('client: the gateway history face of this generation', async () => {
-      const [remote, envelope] = await Promise.all([
-        staging.dshHasString(baseline.tag, "'remote.session'", 'packages/api/*/src/**'),
+      const methods = baseline.client.historyMethods
+      const [remote, envelope, events, page] = await Promise.all([
+        staging.dshHasString(baseline.tag, baseline.client.historyRemoteNeedle, 'packages/api/*/src/**'),
         staging.dshHasString(baseline.tag, 'records: frame.records', 'packages/api/session-controller/src/client/transport.ts'),
+        staging.dshHasString(baseline.tag, 'events(request: SessionPageRequest', 'packages/api/session-controller/src/index.ts'),
+        staging.dshHasString(baseline.tag, 'page(request: SessionPageRequest', 'packages/api/session-controller/src/index.ts'),
       ])
       assert.equal(remote, true)
       assert.equal(envelope, true, 'the history page envelope key')
+      assert.equal(events, methods.events, 'the session/events verb presence declared by this baseline')
+      assert.equal(page, methods.page, 'the session/page verb presence declared by this baseline')
     })
 
     test('detail channel: the Connection RPC faces and the registry state read faces exist', async () => {
@@ -204,13 +212,10 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       assert.equal(nav, true, 'resource navigation face (openResource)')
     })
 
-    test('client: the right Sidebar guide-entry contract (the contribution\'s shape)', async () => {
+    test("client: the right Sidebar guide-entry contract (the contribution's shape)", async () => {
       const guide = baseline.client.sidebar.guideEntry
-      const hits = await Promise.all(guide.fields.map(field =>
-        staging.dshHasString(baseline.tag, field, guide.file),
-      ))
-      for (const [index, field] of guide.fields.entries())
-        assert.equal(hits[index], true, `guide-entry field: ${field}`)
+      const hits = await Promise.all(guide.fields.map(field => staging.dshHasString(baseline.tag, field, guide.file)))
+      for (const [index, field] of guide.fields.entries()) assert.equal(hits[index], true, `guide-entry field: ${field}`)
     })
 
     test('client: the session-jump seam of this generation (issue #90)', async () => {
@@ -225,10 +230,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
 
     test('client: the subagent history-address resolver (issue #193)', async () => {
       const seam = baseline.client.subagentAddress
-      const [address, summary] = await Promise.all([
-        staging.dshHasString(baseline.tag, seam.needle, seam.file),
-        staging.dshHasString(baseline.tag, seam.summaryNeedle, seam.file),
-      ])
+      const [address, summary] = await Promise.all([staging.dshHasString(baseline.tag, seam.needle, seam.file), staging.dshHasString(baseline.tag, seam.summaryNeedle, seam.file)])
       assert.equal(address, true, 'the sessions direct-parent resolver (subagentAddress)')
       assert.equal(summary, seam.summaryFallback, 'the listed-summary fallback')
     })
@@ -247,12 +249,9 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
 
     test('client: the first-level insight page seam (keyed main panel + sidebar panel list)', async () => {
       const page = baseline.client.insightPage
-      const [panellist, main] = await Promise.all([
-        staging.dshHasString(baseline.tag, page.panellistNeedle, page.panellistFile),
-        staging.dshHasString(baseline.tag, page.mainNeedle, page.mainFile),
-      ])
+      const [panellist, main] = await Promise.all([staging.dshHasString(baseline.tag, page.panellistNeedle, page.panellistFile), staging.dshHasString(baseline.tag, page.mainNeedle, page.mainFile)])
       assert.equal(panellist, true, 'the sidebar panel-list seat')
-      assert.equal(main, true, 'the layout\'s keyed main panel seat')
+      assert.equal(main, true, "the layout's keyed main panel seat")
     })
 
     test('client: the slot-ledger read of the second-mount guard (dsh-context#137)', async () => {
@@ -264,32 +263,34 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
       assert.equal(await staging.dshHasString(baseline.tag, baseline.client.markdownChrome.needle, baseline.client.markdownChrome.file), true)
     })
 
-    test('client: the JsonTree faces the rich-text JSON body rides', async () => {
-      const tree = baseline.client.jsonTree
-      const hits = await Promise.all(tree.needles.map(needle =>
-        staging.dshHasString(baseline.tag, needle, tree.file),
-      ))
-      for (const [index, needle] of tree.needles.entries())
-        assert.equal(hits[index], true, `JsonTree seam: ${needle}`)
+    test('client: code fence banner sticky rule and hooks the prompt viewer unsticks', () => {
+      const cssPath = baseline.client.markdownChrome.file.replace(/MarkdownText\.tsx$/, 'CodeBlock.module.css')
+      const tsxPath = baseline.client.markdownChrome.file.replace(/MarkdownText\.tsx$/, 'CodeBlock.tsx')
+      const bannerRule = /\.bannerWrap\s*\{([^}]*)\}/.exec(staging.dshShow(baseline.tag, cssPath))?.[1] ?? ''
+      const tsx = staging.dshShow(baseline.tag, tsxPath)
+      assert.match(bannerRule, /position:\s*sticky/, 'CodeBlock .bannerWrap is sticky')
+      assert.match(bannerRule, /top:\s*0;/, 'CodeBlock .bannerWrap sticks at top: 0')
+      assert.ok(tsx.includes('md-code-block'), 'CodeBlock root carries the md-code-block hook')
+      assert.ok(tsx.includes('data-code-block-banner'), 'CodeBlock banner carries the data-code-block-banner hook')
     })
 
-    test('client: the command panel\'s coloring seam', async () => {
-      const hits = await Promise.all(baseline.client.codeHighlight.map(({ file, needle }) =>
-        staging.dshHasString(baseline.tag, needle, file),
-      ))
-      for (const [index, { needle, what }] of baseline.client.codeHighlight.entries())
-        assert.equal(hits[index], true, `${what} (${needle})`)
+    test('client: the JsonTree faces the rich-text JSON body rides', async () => {
+      const tree = baseline.client.jsonTree
+      const hits = await Promise.all(tree.needles.map(needle => staging.dshHasString(baseline.tag, needle, tree.file)))
+      for (const [index, needle] of tree.needles.entries()) assert.equal(hits[index], true, `JsonTree seam: ${needle}`)
+    })
+
+    test("client: the command panel's coloring seam", async () => {
+      const hits = await Promise.all(baseline.client.codeHighlight.map(({file, needle}) => staging.dshHasString(baseline.tag, needle, file)))
+      for (const [index, {needle, what}] of baseline.client.codeHighlight.entries()) assert.equal(hits[index], true, `${what} (${needle})`)
     })
 
     test('client: the icon seams resolve on this generation (primitives.ts)', async () => {
-      const hits = await Promise.all(staging.ICON_SEAMS.map(name =>
-        staging.dshHasString(baseline.tag, name, 'packages/client/ui-primitives/src/**'),
-      ))
-      for (const [index, name] of staging.ICON_SEAMS.entries())
-        assert.equal(hits[index], true, `icon seam: ${name}`)
+      const hits = await Promise.all(staging.ICON_SEAMS.map(name => staging.dshHasString(baseline.tag, name, 'packages/client/ui-primitives/src/**')))
+      for (const [index, name] of staging.ICON_SEAMS.entries()) assert.equal(hits[index], true, `icon seam: ${name}`)
     })
 
-    test('host: the fold\'s event vocabulary for this generation exists in the durable log', async () => {
+    test("host: the fold's event vocabulary for this generation exists in the durable log", async () => {
       const known = await staging.knownEventTypesOf(baseline)
       const missing = baseline.foldEventTypes.filter(type => !known.has(type))
       assert.deepEqual(missing, [])
@@ -301,8 +302,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
         Promise.all(sg.loopNeedles.map(needle => staging.dshHasString(baseline.tag, needle, sg.loopFile))),
         staging.dshHasString(baseline.tag, 'prepend: true', sg.prependProofFile),
       ])
-      for (const [index, needle] of sg.loopNeedles.entries())
-        assert.equal(loops[index], true, `loop seam: ${needle}`)
+      for (const [index, needle] of sg.loopNeedles.entries()) assert.equal(loops[index], true, `loop seam: ${needle}`)
       assert.equal(prepend, true, 'the prepend listener option the guard rides')
     })
 
@@ -314,8 +314,7 @@ describe.skipIf(reasons.length > 0)('compat matrix — real dsh sources per base
         staging.dshHasString(baseline.tag, prompt.loaderVolatileNeedle, prompt.loaderVolatileFile),
       ])
       assert.equal(section, true, 'the ordered-section face')
-      for (const [index, anchor] of prompt.orderAnchors.entries())
-        assert.equal(anchors[index], true, `order anchor: ${anchor}`)
+      for (const [index, anchor] of prompt.orderAnchors.entries()) assert.equal(anchors[index], true, `order anchor: ${anchor}`)
       assert.equal(loaderVolatile, true, 'the loader volatile-only commit')
     })
 

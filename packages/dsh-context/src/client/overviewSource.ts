@@ -1,16 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import {useEffect, useRef, useState} from 'react'
+import {weekdayOf} from '../shared/days'
 import type {
-  BackfillCoverage, BackfillSessionIssue, OverviewDay, OverviewPage, OverviewPartTotal, OverviewProjectStat,
-  OverviewRequest, OverviewScope,
-  OverviewSeriesBucket, OverviewSummary, OverviewTally, OverviewTallyStat, OverviewTimingWindow, OverviewValue, TimingTotals,
-  OverviewResolvedWindow, OverviewDaysValue,
+  BackfillCoverage,
+  BackfillSessionIssue,
+  OverviewDay,
+  OverviewPage,
+  OverviewPartTotal,
+  OverviewProjectStat,
+  OverviewRequest,
+  OverviewScope,
+  OverviewSeriesBucket,
+  OverviewSummary,
+  OverviewTally,
+  OverviewTallyStat,
+  OverviewTimingWindow,
+  OverviewValue,
+  TimingTotals,
+  OverviewResolvedWindow,
+  OverviewDaysValue,
 } from '../shared/types'
-import { BACKFILL_ROUTE, OVERVIEW_ROUTE } from './apiRoutes'
-import { weekdayOf } from '../shared/days'
-import { postRoute, postRouteAction } from './route'
-import { asRecord } from './services'
-import { invalidate, subscribeInvalidations } from './invalidation'
-import { notePricingPending } from './costRefresh'
+import {BACKFILL_ROUTE, OVERVIEW_ROUTE} from './apiRoutes'
+import {notePricingPending} from './costRefresh'
+import {invalidate, subscribeInvalidations} from './invalidation'
+import {postRoute, postRouteAction} from './route'
+import {asRecord} from './services'
 
 const POLL_MS = 30_000
 
@@ -45,13 +58,13 @@ function partsOf(value: unknown): OverviewPartTotal[] | null {
     const key = data === null ? undefined : stringOf(data.key)
     const valueOf = data === null ? null : numOf(data.value)
     if (key === undefined || valueOf === null) continue
-    parts.push({ key, value: valueOf })
+    parts.push({key, value: valueOf})
   }
   return parts
 }
 
 function timingOf(value: unknown): TimingTotals | null {
-  return asRecord(value) === null ? null : value as TimingTotals
+  return asRecord(value) === null ? null : (value as TimingTotals)
 }
 
 function windowTimingOf(value: unknown): OverviewTimingWindow | null {
@@ -62,7 +75,7 @@ function windowTimingOf(value: unknown): OverviewTimingWindow | null {
   const toolsMs = nonNegativeOf(data.toolsMs)
   const activeMs = nonNegativeOf(data.activeMs)
   if (calls === null || toolCalls === null || toolsMs === null || activeMs === null) return null
-  return { calls, toolCalls, toolsMs, activeMs }
+  return {calls, toolCalls, toolsMs, activeMs}
 }
 
 function seriesOf(value: unknown): OverviewSeriesBucket[] | null {
@@ -74,8 +87,8 @@ function seriesOf(value: unknown): OverviewSeriesBucket[] | null {
     const to = data === null ? undefined : stringOf(data.to)
     const tokens = data === null ? null : nonNegativeOf(data.tokens)
     const costUsd = data === null || data.costUsd === null ? null : numOf(data.costUsd)
-    if (from === undefined || to === undefined || tokens === null || costUsd === null && data !== null && data.costUsd !== null) continue
-    buckets.push({ from, to, tokens, costUsd })
+    if (from === undefined || to === undefined || tokens === null || (costUsd === null && data !== null && data.costUsd !== null)) continue
+    buckets.push({from, to, tokens, costUsd})
   }
   return buckets
 }
@@ -87,8 +100,8 @@ function resolvedWindowOf(value: unknown): OverviewResolvedWindow | undefined {
   const end = data.end === null ? null : numOf(data.end)
   const from = data.from === null ? null : stringOf(data.from)
   const to = data.to === null ? null : stringOf(data.to)
-  if (start === null || end === null && data.end !== null || from === undefined || to === undefined) return undefined
-  return { start, end, from, to }
+  if (start === null || (end === null && data.end !== null) || from === undefined || to === undefined) return undefined
+  return {start, end, from, to}
 }
 
 function dayKeyOrNullOf(value: unknown): string | null {
@@ -103,7 +116,7 @@ function issuesOf(value: unknown): BackfillSessionIssue[] | undefined {
     const id = data === null ? undefined : stringOf(data.id)
     const reason = data === null ? undefined : stringOf(data.reason)
     if (id === undefined || reason === undefined) continue
-    sessions.push({ id, reason })
+    sessions.push({id, reason})
   }
   return sessions.length > 0 ? sessions : undefined
 }
@@ -115,8 +128,7 @@ function coverageOf(value: unknown): BackfillCoverage | null {
   for (const field of fields) {
     if (field === 'complete' || field === 'running') {
       if (typeof data[field] !== 'boolean') return null
-    } else if (nonNegativeOf(data[field]) === null)
-      return null
+    } else if (nonNegativeOf(data[field]) === null) return null
   }
   const unreadableSessions = issuesOf(data.unreadableSessions)
   const failedSessions = issuesOf(data.failedSessions)
@@ -129,8 +141,8 @@ function coverageOf(value: unknown): BackfillCoverage | null {
     covered: data.covered as number,
     unsupported: data.unsupported as number,
     unreadable: data.unreadable as number,
-    ...unreadableSessions === undefined ? {} : { unreadableSessions },
-    ...failedSessions === undefined ? {} : { failedSessions },
+    ...(unreadableSessions === undefined ? {} : {unreadableSessions}),
+    ...(failedSessions === undefined ? {} : {failedSessions}),
   }
 }
 
@@ -148,10 +160,20 @@ function summaryOf(value: unknown): OverviewSummary | null {
   const windowTiming = windowTimingOf(data.windowTiming)
   const window = resolvedWindowOf(data.window)
   const series = seriesOf(data.series)
-  if (sessions === null || sessionsTotal === null || tokens === null || turns === null
-    || costSessions === null || usageSessions === null || coverage === null || windowTiming === null || series === null) return null
+  if (
+    sessions === null ||
+    sessionsTotal === null ||
+    tokens === null ||
+    turns === null ||
+    costSessions === null ||
+    usageSessions === null ||
+    coverage === null ||
+    windowTiming === null ||
+    series === null
+  )
+    return null
   if (costUsd === null && data.costUsd !== null) return null
-  const cacheHit = data.cacheHit === null ? null : stringOf(data.cacheHit) ?? null
+  const cacheHit = data.cacheHit === null ? null : (stringOf(data.cacheHit) ?? null)
   return {
     sessions,
     sessionsTotal,
@@ -167,7 +189,7 @@ function summaryOf(value: unknown): OverviewSummary | null {
     timing: timingOf(data.timing),
     windowTiming,
     series,
-    ...window === undefined ? {} : { window },
+    ...(window === undefined ? {} : {window}),
     coverage,
   }
 }
@@ -182,7 +204,7 @@ function daysOf(value: unknown): OverviewDay[] | null {
     const sessions = data === null ? null : nonNegativeOf(data.sessions)
     if (key === undefined || tokens === null || sessions === null) continue
     const costUsd = data === null || data.costUsd === null ? null : numOf(data.costUsd)
-    days.push({ key, tokens, sessions, costUsd })
+    days.push({key, tokens, sessions, costUsd})
   }
   return days
 }
@@ -207,22 +229,22 @@ function pageOf(value: unknown): OverviewPage | null {
     rows.push({
       id,
       title,
-      ...stringOf(row.cwd) === undefined ? {} : { cwd: row.cwd as string },
+      ...(stringOf(row.cwd) === undefined ? {} : {cwd: row.cwd as string}),
       updatedAt,
       running: row.running === true,
       archived: row.archived === true,
-      ...stringOf(row.group) === undefined ? {} : { group: row.group as string },
+      ...(stringOf(row.group) === undefined ? {} : {group: row.group as string}),
       tokens: nonNegativeOf(row.tokens) ?? 0,
       turns: nonNegativeOf(row.turns) ?? 0,
-      ...nonNegativeOf(row.steps) === null ? {} : { steps: row.steps as number },
+      ...(nonNegativeOf(row.steps) === null ? {} : {steps: row.steps as number}),
       parts,
       total: nonNegativeOf(row.total) ?? 0,
-      ...numOf(row.contextWindow) === null ? {} : { contextWindow: row.contextWindow as number },
-      ...numOf(row.maxOutputTokens) === null ? {} : { maxOutputTokens: row.maxOutputTokens as number },
-      ...stringOf(row.model) === undefined ? {} : { model: row.model as string },
-      ...stringOf(row.lastUser) === undefined ? {} : { lastUser: row.lastUser as string },
+      ...(numOf(row.contextWindow) === null ? {} : {contextWindow: row.contextWindow as number}),
+      ...(numOf(row.maxOutputTokens) === null ? {} : {maxOutputTokens: row.maxOutputTokens as number}),
+      ...(stringOf(row.model) === undefined ? {} : {model: row.model as string}),
+      ...(stringOf(row.lastUser) === undefined ? {} : {lastUser: row.lastUser as string}),
       costUsd: row.costUsd === null ? null : numOf(row.costUsd),
-      ...stringOf(row.createdDay) === undefined ? {} : { createdDay: row.createdDay as string },
+      ...(stringOf(row.createdDay) === undefined ? {} : {createdDay: row.createdDay as string}),
     })
   }
   const groups: OverviewPage['groups'] = []
@@ -232,11 +254,11 @@ function pageOf(value: unknown): OverviewPage | null {
       const key = group === null ? undefined : stringOf(group.key)
       const groupCount = group === null ? null : nonNegativeOf(group.count)
       if (key === undefined || groupCount === null) continue
-      groups.push({ key, count: groupCount })
+      groups.push({key, count: groupCount})
     }
   }
   const scopeTotal = nonNegativeOf(data.scopeTotal) ?? total
-  return { items: rows, index, count, total, scopeTotal, groups }
+  return {items: rows, index, count, total, scopeTotal, groups}
 }
 
 function tallyOf(value: unknown): OverviewTally | null {
@@ -252,9 +274,9 @@ function tallyOf(value: unknown): OverviewTally | null {
     const sessions = row === null ? null : nonNegativeOf(row.sessions)
     const last = row === null ? null : numOf(row.last)
     if (name === undefined || n === null || sessions === null || last === null) continue
-    stats.push({ name, n, sessions, last })
+    stats.push({name, n, sessions, last})
   }
-  return { field, stats }
+  return {field, stats}
 }
 
 function projectsOf(value: unknown): OverviewProjectStat[] | null {
@@ -266,7 +288,7 @@ function projectsOf(value: unknown): OverviewProjectStat[] | null {
     const tokens = row === null ? null : nonNegativeOf(row.tokens)
     const sessions = row === null ? null : nonNegativeOf(row.sessions)
     if (key === undefined || tokens === null || sessions === null) continue
-    projects.push({ key, tokens, sessions })
+    projects.push({key, tokens, sessions})
   }
   return projects
 }
@@ -276,28 +298,28 @@ export function overviewValueOf(value: unknown): OverviewValue | null {
   if (data === null) return null
   const revision = stringOf(data.revision)
   if (revision === undefined) return null
-  if (data.unchanged === true) return { revision, unchanged: true }
+  if (data.unchanged === true) return {revision, unchanged: true}
   if (typeof data.pricingReady !== 'boolean') return null
   const pricingReady = data.pricingReady
   if (data.summary !== undefined) {
     const summary = summaryOf(data.summary)
-    return summary === null ? null : { revision, pricingReady, summary }
+    return summary === null ? null : {revision, pricingReady, summary}
   }
   if (data.days !== undefined) {
     const days = daysOf(data.days)
-    return days === null ? null : { revision, pricingReady, days, today: dayKeyOrNullOf(data.today) }
+    return days === null ? null : {revision, pricingReady, days, today: dayKeyOrNullOf(data.today)}
   }
   if (data.page !== undefined) {
     const page = pageOf(data.page)
-    return page === null ? null : { revision, pricingReady, page }
+    return page === null ? null : {revision, pricingReady, page}
   }
   if (data.tally !== undefined) {
     const tally = tallyOf(data.tally)
-    return tally === null ? null : { revision, pricingReady, tally }
+    return tally === null ? null : {revision, pricingReady, tally}
   }
   if (data.projects !== undefined) {
     const projects = projectsOf(data.projects)
-    return projects === null ? null : { revision, pricingReady, projects }
+    return projects === null ? null : {revision, pricingReady, projects}
   }
   return null
 }
@@ -327,7 +349,7 @@ function heldFor<T>(held: HeldPart<T> | null, key: string): HeldPart<T> | null {
 }
 
 function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {
-  const { request, enabled, pick } = options
+  const {request, enabled, pick} = options
   const key = request === null ? '' : JSON.stringify(request)
   const pickRef = useRef(pick)
   pickRef.current = pick
@@ -346,12 +368,12 @@ function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {
       setPending(false)
       return
     }
-    const live = { cancelled: false, inFlight: false, queued: false }
+    const live = {cancelled: false, inFlight: false, queued: false}
     const stopped = (): boolean => live.cancelled
     const busy = (): boolean => live.inFlight
     const queued = (): boolean => live.queued
-    const timers = { refresh: null as ReturnType<typeof setTimeout> | null }
-    const pricingReady = { current: undefined as boolean | undefined }
+    const timers = {refresh: null as ReturnType<typeof setTimeout> | null}
+    const pricingReady = {current: undefined as boolean | undefined}
     const clearTimer = (): void => {
       if (timers.refresh !== null) {
         clearTimeout(timers.refresh)
@@ -367,8 +389,8 @@ function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {
       setPending(true)
       try {
         const heldPart = heldFor(heldRef.current, key)
-        const body: OverviewRequest = { ...request, revision: heldPart === null ? null : heldPart.revision }
-        const read = await postRoute(OVERVIEW_ROUTE, body, overviewValueOf, { label: `overview ${request.part}` })
+        const body: OverviewRequest = {...request, revision: heldPart === null ? null : heldPart.revision}
+        const read = await postRoute(OVERVIEW_ROUTE, body, overviewValueOf, {label: `overview ${request.part}`})
         if (stopped()) return
         if (read === null) {
           setError(true)
@@ -385,7 +407,7 @@ function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {
         notePricingPending(read.pricingReady)
         const picked = pickRef.current(read)
         if (picked === null) return
-        hold({ key, revision: read.revision, value: picked })
+        hold({key, revision: read.revision, value: picked})
         setStale(false)
       } catch {
         if (!stopped()) {
@@ -403,7 +425,10 @@ function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {
     }
     const schedule = (delay: number): void => {
       clearTimer()
-      timers.refresh = setTimeout(() => { timers.refresh = null; void fetchNow() }, delay)
+      timers.refresh = setTimeout(() => {
+        timers.refresh = null
+        void fetchNow()
+      }, delay)
     }
     const off = subscribeInvalidations(event => {
       if (stopped()) return
@@ -424,33 +449,23 @@ function useOverviewPart<T>(options: PartOptions<T>): PartState<T> {
   const heldPart = heldFor(held, key)
   const active = enabled && request !== null
   const painted = heldPart ?? (active && !error ? held : null)
-  return {
-    data: painted === null ? null : painted.value,
-    pending,
-    stale: stale || painted !== null && heldPart === null,
-    error,
-    revision: heldPart === null ? null : heldPart.revision,
-  }
+  return {data: painted === null ? null : painted.value, pending, stale: stale || (painted !== null && heldPart === null), error, revision: heldPart === null ? null : heldPart.revision}
 }
 
-const pickSummary = (value: OverviewValue): { summary: OverviewSummary; pricingReady: boolean } | null =>
-  'summary' in value ? { summary: value.summary, pricingReady: value.pricingReady } : null
+const pickSummary = (value: OverviewValue): {summary: OverviewSummary; pricingReady: boolean} | null => ('summary' in value ? {summary: value.summary, pricingReady: value.pricingReady} : null)
 
 type OverviewDaysPart = Omit<OverviewDaysValue, 'revision'>
 
-const pickDays = (value: OverviewValue): OverviewDaysPart | null =>
-  'days' in value ? { days: value.days, pricingReady: value.pricingReady, today: value.today } : null
+const pickDays = (value: OverviewValue): OverviewDaysPart | null => ('days' in value ? {days: value.days, pricingReady: value.pricingReady, today: value.today} : null)
 
-const pickPage = (value: OverviewValue): { page: OverviewPage; pricingReady: boolean } | null =>
-  'page' in value ? { page: value.page, pricingReady: value.pricingReady } : null
+const pickPage = (value: OverviewValue): {page: OverviewPage; pricingReady: boolean} | null => ('page' in value ? {page: value.page, pricingReady: value.pricingReady} : null)
 
-const pickTally = (value: OverviewValue): { tally: OverviewTally; pricingReady: boolean } | null =>
-  'tally' in value ? { tally: value.tally, pricingReady: value.pricingReady } : null
+const pickTally = (value: OverviewValue): {tally: OverviewTally; pricingReady: boolean} | null => ('tally' in value ? {tally: value.tally, pricingReady: value.pricingReady} : null)
 
-const pickProjects = (value: OverviewValue): { projects: OverviewProjectStat[]; pricingReady: boolean } | null =>
-  'projects' in value ? { projects: value.projects, pricingReady: value.pricingReady } : null
+const pickProjects = (value: OverviewValue): {projects: OverviewProjectStat[]; pricingReady: boolean} | null =>
+  'projects' in value ? {projects: value.projects, pricingReady: value.pricingReady} : null
 
-export interface OverviewSummaryState extends PartState<{ summary: OverviewSummary; pricingReady: boolean }> {
+export interface OverviewSummaryState extends PartState<{summary: OverviewSummary; pricingReady: boolean}> {
   coverage: BackfillCoverage | null
 }
 
@@ -470,7 +485,7 @@ export async function retryBackfill(): Promise<void> {
 }
 
 export function useOverviewSummary(scope: OverviewScope | null, enabled: boolean): OverviewSummaryState {
-  const state = useOverviewPart({ request: enabled && scope !== null ? { part: 'summary', scope } : null, enabled, pick: pickSummary })
+  const state = useOverviewPart({request: enabled && scope !== null ? {part: 'summary', scope} : null, enabled, pick: pickSummary})
   const coverage = state.data?.summary.coverage ?? null
   const following = coverage !== null && !coverage.complete
   const progressKey = coverage === null ? '' : [coverage.remaining, coverage.covered, coverage.total].join(',')
@@ -494,21 +509,21 @@ export function useOverviewSummary(scope: OverviewScope | null, enabled: boolean
       clearTimeout(timer)
     }
   }, [enabled, following, progressKey])
-  return { ...state, coverage }
+  return {...state, coverage}
 }
 
 export function useOverviewDays(scope: OverviewScope | null, enabled: boolean): PartState<OverviewDaysPart> {
-  return useOverviewPart({ request: enabled && scope !== null ? { part: 'days', scope } : null, enabled, pick: pickDays })
+  return useOverviewPart({request: enabled && scope !== null ? {part: 'days', scope} : null, enabled, pick: pickDays})
 }
 
-export function useOverviewPage(request: Omit<OverviewRequest, 'revision'> | null, enabled: boolean): PartState<{ page: OverviewPage; pricingReady: boolean }> {
-  return useOverviewPart({ request: enabled ? request : null, enabled, pick: pickPage })
+export function useOverviewPage(request: Omit<OverviewRequest, 'revision'> | null, enabled: boolean): PartState<{page: OverviewPage; pricingReady: boolean}> {
+  return useOverviewPart({request: enabled ? request : null, enabled, pick: pickPage})
 }
 
-export function useOverviewTally(request: Omit<OverviewRequest, 'revision'> | null, enabled: boolean): PartState<{ tally: OverviewTally; pricingReady: boolean }> {
-  return useOverviewPart({ request: enabled ? request : null, enabled, pick: pickTally })
+export function useOverviewTally(request: Omit<OverviewRequest, 'revision'> | null, enabled: boolean): PartState<{tally: OverviewTally; pricingReady: boolean}> {
+  return useOverviewPart({request: enabled ? request : null, enabled, pick: pickTally})
 }
 
-export function useOverviewProjects(request: Omit<OverviewRequest, 'revision'> | null, enabled: boolean): PartState<{ projects: OverviewProjectStat[]; pricingReady: boolean }> {
-  return useOverviewPart({ request: enabled ? request : null, enabled, pick: pickProjects })
+export function useOverviewProjects(request: Omit<OverviewRequest, 'revision'> | null, enabled: boolean): PartState<{projects: OverviewProjectStat[]; pricingReady: boolean}> {
+  return useOverviewPart({request: enabled ? request : null, enabled, pick: pickProjects})
 }

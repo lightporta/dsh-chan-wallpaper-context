@@ -1,4 +1,4 @@
-import type { Category, ContextTimeline, SurfaceNode } from './types'
+import type {Category, ContextTimeline, SurfaceNode} from './types'
 
 export interface StepBriefRequest {
   seq: number
@@ -30,8 +30,30 @@ export interface BriefRowFacts {
 
 export const BRIEF_TEXT_MAX = 80
 
+const BRIEF_INPUTS_MAX = 4
+
 export function briefNodesOf(nodes: readonly SurfaceNode[], archive: readonly SurfaceNode[]): SurfaceNode[] {
   return [...nodes, ...archive].sort((a, b) => a.seq - b.seq)
+}
+
+export function briefInputsOf(inputs: readonly SurfaceNode[]): SurfaceNode[] {
+  if (inputs.length <= BRIEF_INPUTS_MAX) return [...inputs]
+  const cats = new Set<Category>()
+  const picked: SurfaceNode[] = []
+  for (const node of inputs) {
+    if (picked.length >= BRIEF_INPUTS_MAX) break
+    if (cats.has(node.cat)) continue
+    cats.add(node.cat)
+    picked.push(node)
+  }
+  const chosen = new Set<SurfaceNode>(picked)
+  for (const node of inputs) {
+    if (picked.length >= BRIEF_INPUTS_MAX) break
+    if (chosen.has(node)) continue
+    chosen.add(node)
+    picked.push(node)
+  }
+  return picked.sort((a, b) => a.seq - b.seq)
 }
 
 export function briefNodes(data: ContextTimeline): SurfaceNode[] {
@@ -50,7 +72,7 @@ function lowerBound(nodes: readonly SurfaceNode[], seq: number): number {
   let lo = 0
   let hi = nodes.length
   while (lo < hi) {
-    const mid = lo + hi >> 1
+    const mid = (lo + hi) >> 1
     if (nodes[mid].seq < seq) lo = mid + 1
     else hi = mid
   }
@@ -74,16 +96,22 @@ export function briefOf(nodes: readonly SurfaceNode[], requests: readonly StepBr
   for (let i = lowerBound(nodes, upper) - 1; i >= 0; i--) {
     const n = nodes[i]
     if (n.seq <= lower) break
-    if (n.cat === 'user') { opener = n; break }
+    if (n.cat === 'user') {
+      opener = n
+      break
+    }
   }
 
   const inputs: SurfaceNode[] = []
   const previousRequestSeq = firstIdx > 0 ? lower : undefined
-  const scanAfter = turnStart ? previousRequestSeq ?? opener?.seq ?? lower : requests[idx - 1].seq
+  const scanAfter = turnStart ? (previousRequestSeq ?? opener?.seq ?? lower) : requests[idx - 1].seq
   for (let i = lowerBound(nodes, scanAfter + 1); i < nodes.length && nodes[i].seq < req.seq; i++) {
-    if (turnStart && nodes[i].cat === 'assistant') { inputs.length = 0; break }
+    if (turnStart && nodes[i].cat === 'assistant') {
+      inputs.length = 0
+      break
+    }
     if (turnStart && nodes[i].seq === opener?.seq) continue
     inputs.push(nodes[i])
   }
-  return { opener, inputs, response }
+  return {opener, inputs, response}
 }

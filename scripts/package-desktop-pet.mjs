@@ -18,14 +18,12 @@ const targetPlatform = argValue('--platform', process.platform)
 const targetArch = argValue('--arch', targetPlatform === 'darwin' ? 'universal' : 'x64')
 const outDir = resolve(ROOT, argValue('--out-dir', 'dist-release'))
 
-const PET_WEB_FILES = [
+// Windows & Linux editions embed all controls inside DeepSeek Harness (no standalone settings.html popup)
+const PET_ELECTRON_FILES = [
   'index.html',
   'pet.css',
   'pet.js',
   'bridge.js',
-  'settings.html',
-  'settings.css',
-  'settings.js',
   'electron-main.cjs',
   'electron-preload.cjs',
   'launch-windows.cmd',
@@ -119,7 +117,8 @@ function buildPackage() {
       `蓝色大肥鱼 · DeepSeek-chan Desktop Pet (${VERSION} macOS ${targetArch})\n\n` +
       `First launch (unsigned open-source app):\n` +
       `  xattr -cr DSHChanPet.app\n` +
-      `Then double-click DSHChanPet.app.\n`)
+      `Then double-click DSHChanPet.app.\n` +
+      `Supports macOS menu-bar icon, right-click menu, double-click Sleep/Wake, and built-in DSH Settings controls.\n`)
 
     const outZip = join(outDir, `dsh-chan-pet-mac-${targetArch}.zip`)
     rmSync(outZip, { force: true })
@@ -139,7 +138,7 @@ function buildPackage() {
     const runtimeDir = join(appSubdir, 'runtime')
     mkdirSync(appSubdir, { recursive: true })
 
-    for (const item of PET_WEB_FILES) {
+    for (const item of PET_ELECTRON_FILES) {
       cpSync(join(ROOT, 'desktop-pet', item), join(appSubdir, item), { recursive: true })
     }
     const electronDist = installLocalElectronDist('win32', targetArch)
@@ -157,8 +156,10 @@ function buildPackage() {
       `@echo off\r\nstart "" "%~dp0app\\runtime\\electron.exe" "%~dp0app\\electron-main.cjs"\r\n`)
     writeFileSync(join(innerDir, 'README.txt'),
       `蓝色大肥鱼 · DeepSeek-chan Desktop Pet (${VERSION} Windows ${targetArch})\r\n\r\n` +
-      `Double-click dsh-chan-pet.vbs (or dsh-chan-pet.cmd) to summon your desktop whale-maid!\r\n` +
-      `Right-click her or click the system tray icon for Settings, White-Rice Feeding, and Quit.\r\n`)
+      `Double-click dsh-chan-pet.vbs (or dsh-chan-pet.cmd) to summon your desktop whale-maid.\r\n` +
+      `Interaction design (Windows & Linux edition):\r\n` +
+      `- Double-click the pet directly to Sleep / Wake (and drag to move her across your screen).\r\n` +
+      `- All other controls (Feed Rice, Expressions, Scale, Language, Roaming, Work Linkage, and Quit) are built directly inside DeepSeek Harness Settings!\r\n`)
 
     const outZip = join(outDir, `dsh-chan-pet-win-${targetArch}.zip`)
     rmSync(outZip, { force: true })
@@ -173,7 +174,7 @@ function buildPackage() {
     const runtimeDir = join(innerDir, 'runtime')
     mkdirSync(innerDir, { recursive: true })
 
-    for (const item of PET_WEB_FILES) {
+    for (const item of PET_ELECTRON_FILES) {
       cpSync(join(ROOT, 'desktop-pet', item), join(innerDir, item), { recursive: true })
     }
     const electronDist = installLocalElectronDist('linux', targetArch)
@@ -185,6 +186,13 @@ function buildPackage() {
     chmodSync(join(innerDir, 'launch-linux.sh'), 0o755)
     if (existsSync(join(runtimeDir, 'electron'))) chmodSync(join(runtimeDir, 'electron'), 0o755)
     if (existsSync(join(runtimeDir, 'chrome-sandbox'))) chmodSync(join(runtimeDir, 'chrome-sandbox'), 0o755)
+
+    writeFileSync(join(innerDir, 'README.txt'),
+      `蓝色大肥鱼 · DeepSeek-chan Desktop Pet (${VERSION} Linux ${targetArch})\n\n` +
+      `Run ./dsh-chan-pet.sh to summon your desktop whale-maid.\n` +
+      `Interaction design (Windows & Linux edition):\n` +
+      `- Double-click the pet directly to Sleep / Wake (and drag to move her across your screen).\n` +
+      `- All other controls (Feed Rice, Expressions, Scale, Language, Roaming, Work Linkage, and Quit) are built directly inside DeepSeek Harness Settings!\n`)
 
     writeFileSync(join(innerDir, 'dsh-chan-pet.desktop'),
       `[Desktop Entry]\n` +

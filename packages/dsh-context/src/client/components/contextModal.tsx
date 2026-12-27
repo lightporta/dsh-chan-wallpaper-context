@@ -1,28 +1,39 @@
-import { createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { createPortal } from 'react-dom'
-import { providerModelLabelOf } from '../agentTree'
-import { makeAttachmentOpener } from '../attachmentSource'
-import { measureDock } from '../dockMeasure'
-import { headlineOf } from '../headline'
-import { modalStoreOf, takePendingConsume } from '../modalStore'
+import {createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement} from 'react'
+import {createPortal} from 'react-dom'
+import {providerModelLabelOf} from '../agentTree'
+import {makeAttachmentOpener} from '../attachmentSource'
+import {COLD_TIMELINE} from '../coldTimeline'
+import {measureDock} from '../dockMeasure'
+import {headlineOf} from '../headline'
+import {makeContentFetcher, makeHeaderFetcher, useHistoryFace} from '../historyPage'
+import {modalStoreOf} from '../modalStore'
+import {useSessionDetailWarm} from '../prefetch'
 import {
-  contextBreakdownOf, contextPressureOf, conversationNodesOf, headersOf, imageLoaderOf,
-  projectionOf, seatKeyOf, seatOf, sessionAddressOf, workspaceOf,
-  type ClientCtx, type SessionStandardProps, type SessionsFace,
+  contextBreakdownOf,
+  contextPressureOf,
+  conversationNodesOf,
+  headersOf,
+  imageLoaderOf,
+  projectionOf,
+  seatKeyOf,
+  seatOf,
+  sessionAddressOf,
+  workspaceOf,
+  type ClientCtx,
+  type SessionStandardProps,
 } from '../services'
-import type { ContextSettings } from '../settings'
-import { makeContentFetcher, makeHeaderFetcher, useHistoryFace } from '../historyPage'
-import { useSessionDetailWarm } from '../prefetch'
-import { COLD_TIMELINE } from '../coldTimeline'
-import { makeDeltaFetcher, useTimelineSource } from '../timelineSource'
-import type { ViewKit } from '../viewkit'
-import { useConversationSurface } from './useConversationSurface'
-import { makeContextBrowser } from './browser'
-import { makeCurrentComposition } from './currentComposition'
-import { makeDetailNote } from './detailNote'
-import { makeErrorBoundary } from './errorBoundary'
-import { useEscapeClose } from './escapeClose'
-import { makeLegend, makeStackedBar } from './stackedBar'
+import type {ContextSettings} from '../settings'
+import {readSkillCatalog} from '../skills'
+import {makeDeltaFetcher, useTimelineSource} from '../timelineSource'
+import {useFileOpener, usePathPreview} from '../useFileOpener'
+import type {ViewKit} from '../viewkit'
+import {makeContextBrowser} from './browser'
+import {makeCurrentComposition} from './currentComposition'
+import {makeDetailNote} from './detailNote'
+import {makeErrorBoundary} from './errorBoundary'
+import {useEscapeClose} from './escapeClose'
+import {makeLegend, makeStackedBar} from './stackedBar'
+import {useConversationSurface} from './useConversationSurface'
 
 export interface ContextModalProps extends SessionStandardProps {
   useContextModal?: (sel: (open: boolean) => boolean) => boolean
@@ -33,12 +44,8 @@ type ModalSeat = NonNullable<ContextModalProps['useContextModal']>
 
 const NO_MODAL: ModalSeat = () => false
 
-export function makeContextModal(
-  ctx: ClientCtx,
-  kit: ViewKit,
-  settings: ContextSettings,
-): (props: ContextModalProps) => ReactElement | null {
-  const { t } = kit
+export function makeContextModal(ctx: ClientCtx, kit: ViewKit, settings: ContextSettings): (props: ContextModalProps) => ReactElement | null {
+  const {t} = kit
   const StackedBar = makeStackedBar(kit)
   const Legend = makeLegend(kit)
   const CurrentComposition = makeCurrentComposition(kit, StackedBar, Legend)
@@ -48,7 +55,6 @@ export function makeContextModal(
 
   function activeLocale(): string {
     const locale = ctx.locale
-    /* v8 ignore next 1 */
     return typeof locale.getLocale === 'function' ? locale.getLocale().active : 'en'
   }
 
@@ -69,47 +75,26 @@ export function makeContextModal(
     const headers = projectionOf(props, 'contextHeaders', headersOf)
     const convNodes = conversationNodesOf(props)
     const [hoverCat, setHoverCat] = useState<string | null>(null)
-    const [dock, setDock] = useState({ left: 0, right: 0 })
+    const [dock, setDock] = useState({left: 0, right: 0})
     const backdropRef = useRef<HTMLDivElement | null>(null)
+    const cardRef = useRef<HTMLDivElement | null>(null)
     const surfaceRef = useRef<HTMLSpanElement | null>(null)
     useConversationSurface(surfaceRef, 'modal')
-    const loadImage = useMemo(
-      () => imageLoaderOf(ctx, sessionId !== '' ? sessionId : undefined),
-      [ctx, sessionId],
-    )
-    const openAttachment = useMemo(
-      () => makeAttachmentOpener(ctx, sessionId !== '' ? sessionId : undefined, workspace),
-      [ctx, sessionId, workspace],
-    )
+    const loadImage = useMemo(() => imageLoaderOf(ctx, sessionId !== '' ? sessionId : undefined), [ctx, sessionId])
+    const openAttachment = useMemo(() => makeAttachmentOpener(ctx, sessionId !== '' ? sessionId : undefined, workspace), [ctx, sessionId, workspace])
+    const previewPath = usePathPreview(ctx, sessionId !== '' ? sessionId : undefined, workspace)
+    const openExternalPath = useFileOpener(ctx)
 
     const historyFace = useHistoryFace()
 
-    const fetchContent = useMemo(
-      () => sessionId !== '' && historyFace !== undefined
-        ? makeContentFetcher(() => sessionAddressOf(ctx, sessionId))
-        : undefined,
-      [ctx, sessionId, historyFace],
-    )
-    const fetchHeader = useMemo(
-      () => sessionId !== '' && historyFace !== undefined
-        ? makeHeaderFetcher(() => sessionAddressOf(ctx, sessionId))
-        : undefined,
-      [ctx, sessionId, historyFace],
-    )
-    const fetchDelta = useMemo(
-      () => sessionId !== '' ? makeDeltaFetcher(sessionId) : undefined,
-      [sessionId],
-    )
+    const fetchContent = useMemo(() => (sessionId !== '' && historyFace !== undefined ? makeContentFetcher(() => sessionAddressOf(ctx, sessionId)) : undefined), [ctx, sessionId, historyFace])
+    const fetchHeader = useMemo(() => (sessionId !== '' && historyFace !== undefined ? makeHeaderFetcher(() => sessionAddressOf(ctx, sessionId)) : undefined), [ctx, sessionId, historyFace])
+    const fetchDelta = useMemo(() => (sessionId !== '' ? makeDeltaFetcher(sessionId) : undefined), [sessionId])
 
     const close = useCallback(() => {
       if (sessionId === '') return
       modalStoreOf(sessionId).set(false)
-      const guard = takePendingConsume(sessionId)
-      const sessions = ctx.get('sessions') as SessionsFace | undefined
-      if (guard === undefined || sessions === undefined) return
-      const scope = sessions.scope(sessionId)
-      if (scope !== undefined) scope.bail(scope, 'slash/input-consume-token', { guard })
-    }, [ctx, sessionId])
+    }, [sessionId])
 
     useEffect(() => {
       if (source.detailState === 'ready') source.ensurePart('nodes')
@@ -117,16 +102,32 @@ export function makeContextModal(
 
     useEscapeClose(true, close)
 
+    useEffect(() => {
+      const onKey = (ev: KeyboardEvent): void => {
+        if (ev.key !== 'Enter') return
+        const card = cardRef.current
+        if (card !== null && ev.target instanceof Node && card.contains(ev.target)) return
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
+      window.addEventListener('keydown', onKey, true)
+      return () => {
+        window.removeEventListener('keydown', onKey, true)
+      }
+    }, [])
+
     useLayoutEffect(() => {
       const dock = measureDock(surfaceRef.current)
-      setDock({ left: dock.left, right: dock.right })
+      setDock({left: dock.left, right: dock.right})
       if (dock.frame === null) return
       const observer = new MutationObserver(() => {
         const next = measureDock(surfaceRef.current)
-        setDock({ left: next.left, right: next.right })
+        setDock({left: next.left, right: next.right})
       })
-      observer.observe(dock.frame, { attributes: true, attributeFilter: ['style'] })
-      return () => { observer.disconnect() }
+      observer.observe(dock.frame, {attributes: true, attributeFilter: ['style']})
+      return () => {
+        observer.disconnect()
+      }
     }, [])
 
     const head = headlineOf(data, pressure, breakdown)
@@ -136,23 +137,26 @@ export function makeContextModal(
       <>
         <span ref={surfaceRef} hidden />
         {createPortal(
-          <div ref={backdropRef} className="lc-modal-backdrop" style={{ left: dock.left, right: dock.right }} onClick={close}>
-            <div className="lc-modal-card lc-modal-fill" onClick={ev => { ev.stopPropagation() }}>
+          <div ref={backdropRef} className="lc-modal-backdrop" style={{left: dock.left, right: dock.right}} onClick={close}>
+            <div
+              ref={cardRef}
+              className="lc-modal-card lc-modal-fill"
+              onClick={ev => {
+                ev.stopPropagation()
+              }}
+            >
               <div className="lc-modal-head">
                 <span className="lc-modal-title">{t('tab.context')}</span>
-                <button className="lc-modal-close hover:text-(--dsw-alias-label-primary) hover:bg-(--dsw-alias-interactive-bg-hover)" aria-label={t('cmd.close')} onClick={close}>×</button>
+                <button className="lc-modal-close hover:text-(--dsw-alias-label-primary) hover:bg-(--dsw-alias-interactive-bg-hover)" aria-label={t('cmd.close')} onClick={close}>
+                  ×
+                </button>
               </div>
 
               {source.detailState === 'failed' && source.data === null ? (
                 <DetailNote state="failed" onRetry={source.retryDetail} />
               ) : (
                 <div className="lc-modal-body">
-                  <CurrentComposition
-                    head={head}
-                    subtitle={subtitle}
-                    hoverKey={hoverCat}
-                    onHoverKey={setHoverCat}
-                  />
+                  <CurrentComposition head={head} subtitle={subtitle} hoverKey={hoverCat} onHoverKey={setHoverCat} />
                   <ContextBrowser
                     data={data}
                     headers={headers}
@@ -169,6 +173,9 @@ export function makeContextModal(
                     locale={activeLocale()}
                     session={sessionId !== '' ? sessionId : undefined}
                     workspace={workspace}
+                    fetchSkills={readSkillCatalog}
+                    previewPath={previewPath}
+                    openExternalPath={openExternalPath}
                   />
                 </div>
               )}
@@ -182,6 +189,6 @@ export function makeContextModal(
 
   return function ContextModal(props: ContextModalProps): ReactElement | null {
     const key = `${props.warm === true ? 'warm' : 'cold'}:${seatKeyOf(props)}`
-    return h(ErrorBoundary, null, h(ContextModalGate, { ...props, key }))
+    return h(ErrorBoundary, null, h(ContextModalGate, {...props, key}))
   }
 }

@@ -1,7 +1,7 @@
 # DeepSeek-chan integration notice
 
-This package is a modified vendored copy of `dsh-context` v0.98.0 (upstream commit `c17673f1d6d7ef576769d0cc53f4fcfab72d409a`) by bowenliang123:
-(upstream commit `c17673f1d6d7ef5767690dcc53f4fcfab72d409a`) by bowenliang123:
+This package is a modified vendored copy of `dsh-context` v0.101.0
+(upstream commit `ea5e15c7f9b123f6402a24eb686cbee884151756`) by bowenliang123:
 https://github.com/bowenliang123/dsh-context
 
 Licensed under the Apache License, Version 2.0. The original `LICENSE` and

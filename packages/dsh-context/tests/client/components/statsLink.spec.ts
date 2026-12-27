@@ -1,8 +1,9 @@
-import { createElement as h } from 'react'
+// @vitest-environment jsdom
 import assert from 'node:assert/strict'
-import { describe, test } from 'vitest'
-import { timingKeyOfToken, tokenKeyOfTiming, useStatsCardHover, useStatsCardLink } from '../../../src/client/components/statsLink'
-import { click, mount, query } from '../helpers/kit'
+import {createElement as h} from 'react'
+import {describe, test} from 'vitest'
+import {timingKeyOfToken, tokenKeyOfTiming, useStatsCardHover, useStatsCardLink} from '../../../src/client/components/statsLink'
+import {click, mount, query} from '../helpers/kit'
 
 describe('stats link mapping', () => {
   test('maps the three strong pairs in each direction and nothing else', () => {
@@ -24,14 +25,68 @@ describe('stats link mapping', () => {
 function Probe() {
   const link = useStatsCardLink()
   const nodes = [
-    h('span', { 'data-k': 'token' }, link.tokenLink ?? '-'),
-    h('span', { 'data-k': 'timing' }, link.timingLink ?? '-'),
-    h('button', { 'data-k': 'token-on', onClick: () => { link.onTokenHover('thinking') } }, 'to'),
-    h('button', { 'data-k': 'token-unknown', onClick: () => { link.onTokenHover('tools') } }, 'tu'),
-    h('button', { 'data-k': 'token-off', onClick: () => { link.onTokenHover(null) } }, 'tx'),
-    h('button', { 'data-k': 'timing-on', onClick: () => { link.onTimingHover('text') } }, 'mo'),
-    h('button', { 'data-k': 'timing-unknown', onClick: () => { link.onTimingHover('ttft') } }, 'mu'),
-    h('button', { 'data-k': 'timing-off', onClick: () => { link.onTimingHover(null) } }, 'mx'),
+    h('span', {'data-k': 'token'}, link.tokenLink ?? '-'),
+    h('span', {'data-k': 'timing'}, link.timingLink ?? '-'),
+    h(
+      'button',
+      {
+        'data-k': 'token-on',
+        onClick: () => {
+          link.onTokenHover('thinking')
+        },
+      },
+      'to',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'token-unknown',
+        onClick: () => {
+          link.onTokenHover('tools')
+        },
+      },
+      'tu',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'token-off',
+        onClick: () => {
+          link.onTokenHover(null)
+        },
+      },
+      'tx',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'timing-on',
+        onClick: () => {
+          link.onTimingHover('text')
+        },
+      },
+      'mo',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'timing-unknown',
+        onClick: () => {
+          link.onTimingHover('ttft')
+        },
+      },
+      'mu',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'timing-off',
+        onClick: () => {
+          link.onTimingHover(null)
+        },
+      },
+      'mx',
+    ),
   ]
   return h('div', null, ...nodes)
 }
@@ -76,11 +131,47 @@ interface HoverProbeProps {
 function HoverProbe(props: HoverProbeProps) {
   const hover = useStatsCardHover(props.linkKey, props.onLink)
   const nodes = [
-    h('span', { 'data-k': 'active' }, hover.activeKey ?? '-'),
-    h('button', { 'data-k': 'local-on', onClick: () => { hover.onHoverKey('thinking') } }, 'lo'),
-    h('button', { 'data-k': 'local-off', onClick: () => { hover.onHoverKey(null) } }, 'lx'),
-    h('button', { 'data-k': 'pointer-on', onClick: () => { hover.onPointerHover('answers') } }, 'po'),
-    h('button', { 'data-k': 'pointer-off', onClick: () => { hover.onPointerHover(null) } }, 'px'),
+    h('span', {'data-k': 'active'}, hover.activeKey ?? '-'),
+    h(
+      'button',
+      {
+        'data-k': 'local-on',
+        onClick: () => {
+          hover.onHoverKey('thinking')
+        },
+      },
+      'lo',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'local-off',
+        onClick: () => {
+          hover.onHoverKey(null)
+        },
+      },
+      'lx',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'pointer-on',
+        onClick: () => {
+          hover.onPointerHover('answers')
+        },
+      },
+      'po',
+    ),
+    h(
+      'button',
+      {
+        'data-k': 'pointer-off',
+        onClick: () => {
+          hover.onPointerHover(null)
+        },
+      },
+      'px',
+    ),
   ]
   return h('div', null, ...nodes)
 }
@@ -88,14 +179,16 @@ function HoverProbe(props: HoverProbeProps) {
 describe('useStatsCardHover', () => {
   test('the incoming link wins until it clears, local focus stays local, and pointer hover relay is optional', async () => {
     const calls: (string | null)[] = []
-    const onLink = (key: string | null): void => { calls.push(key) }
-    const m = await mount(h(HoverProbe, { linkKey: 'reasoning', onLink }))
+    const onLink = (key: string | null): void => {
+      calls.push(key)
+    }
+    const m = await mount(h(HoverProbe, {linkKey: 'reasoning', onLink}))
     const active = (): string => query(m.container, '[data-k="active"]').textContent ?? ''
     assert.equal(active(), 'reasoning')
     await click(query(m.container, '[data-k="local-on"]'))
     assert.equal(active(), 'reasoning')
     assert.deepEqual(calls, [])
-    await m.update(h(HoverProbe, { linkKey: null, onLink }))
+    await m.update(h(HoverProbe, {linkKey: null, onLink}))
     assert.equal(active(), 'thinking')
     await click(query(m.container, '[data-k="pointer-on"]'))
     assert.equal(active(), 'answers')

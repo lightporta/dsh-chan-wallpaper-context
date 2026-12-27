@@ -1,13 +1,13 @@
-import type { Context } from '@deepseek-ai/cordis'
-import type { CommandPage } from '../shared/types'
-import { type ColdReadGate, makeColdReadGate } from './coldRead'
-import { failure, leaseOf, mountPostRoute, observeOf, readBody, reply, revisionOf } from './postRoute'
-import { makeFoldCache, type FoldCache } from './foldCache'
-import type { FoldBounds } from './config'
-import { applyTimeline } from './fold'
-import { createTimelineState, type CommandStateRecord, type TimelineState } from './foldState'
-import { serveCommand } from './foldWire'
-import { serviceIdentityOf } from './serviceIdentity'
+import type {Context} from '@deepseek-ai/cordis'
+import type {CommandPage} from '../shared/types'
+import {type ColdReadGate, makeColdReadGate} from './coldRead'
+import type {FoldBounds} from './config'
+import {applyTimeline} from './fold'
+import {makeFoldCache, type FoldCache} from './foldCache'
+import {createTimelineState, type CommandStateRecord, type TimelineState} from './foldState'
+import {serveCommand} from './foldWire'
+import {failure, leaseOf, mountPostRoute, observeOf, readBody, reply, revisionOf} from './postRoute'
+import {serviceIdentityOf} from './serviceIdentity'
 
 export const COMMANDS_ROUTE = '/api/dsh-context/commands'
 
@@ -39,15 +39,9 @@ function cursorOf(observation: CommandObservation): number {
   return typeof cursor === 'number' && Number.isFinite(cursor) ? cursor : -1
 }
 
-function reusable(
-  entry: CachedState,
-  live: boolean,
-  revision: string | undefined,
-  cursor: number,
-  persistence: unknown,
-): boolean {
+function reusable(entry: CachedState, live: boolean, revision: string | undefined, cursor: number, persistence: unknown): boolean {
   if (entry.live !== live || entry.cursor > cursor) return false
-  return live || entry.revision === revision && entry.persistence === persistence
+  return live || (entry.revision === revision && entry.persistence === persistence)
 }
 
 function pageOf(state: TimelineState, beforeSeq: number | undefined, limit: number): CommandPage {
@@ -55,7 +49,7 @@ function pageOf(state: TimelineState, beforeSeq: number | undefined, limit: numb
   for (const rec of state.commands) if (beforeSeq === undefined || rec.seq < beforeSeq) older.push(rec)
   older.sort((a, b) => a.seq - b.seq)
   const page = older.length > limit ? older.slice(older.length - limit) : older
-  return { commands: page.map(serveCommand), atStart: older.length <= limit, total: state.commands.length }
+  return {commands: page.map(serveCommand), atStart: older.length <= limit, total: state.commands.length}
 }
 
 async function readPage(
@@ -76,7 +70,7 @@ async function readPage(
   let cut = cached?.cursor ?? -1
   if (cut < cursor) {
     if (!Array.isArray(observation.events)) return null
-    const fullBounds: FoldBounds = { ...bounds, maxCommands: Number.MAX_SAFE_INTEGER }
+    const fullBounds: FoldBounds = {...bounds, maxCommands: Number.MAX_SAFE_INTEGER}
     let folded = 0
     for (let i = cut + 1; i < observation.events.length && i <= cursor; i++) {
       state = applyTimeline(state, observation.events[i] as never, fullBounds)
@@ -84,18 +78,12 @@ async function readPage(
       if (++folded % FOLD_YIELD_EVENTS === 0) await new Promise(resolve => setTimeout(resolve, 0))
     }
   }
-  if (keyed)
-    cache.set(sessionId, { live, persistence, ...revision !== undefined ? { revision } : {}, cursor: cut, state })
+  if (keyed) cache.set(sessionId, {live, persistence, ...(revision !== undefined ? {revision} : {}), cursor: cut, state})
   return pageOf(state, beforeSeq, limit)
 }
 
-export function watchCommandPageChannel(
-  ctx: Context,
-  bounds: FoldBounds,
-  coldReads: ColdReadGate = makeColdReadGate(),
-  options: { idleSweepMs?: number } = {},
-): void {
-  const cache = makeFoldCache<CachedState>(ctx, { maxEntries: STATE_CACHE_MAX, idleMs: options.idleSweepMs })
+export function watchCommandPageChannel(ctx: Context, bounds: FoldBounds, coldReads: ColdReadGate = makeColdReadGate(), options: {idleSweepMs?: number} = {}): void {
+  const cache = makeFoldCache<CachedState>(ctx, {maxEntries: STATE_CACHE_MAX, idleMs: options.idleSweepMs})
   mountPostRoute({
     ctx,
     deps: ['connection', 'sessionQuery'],
@@ -109,20 +97,17 @@ export function watchCommandPageChannel(
         const read = await readBody(request)
         if (!read.ok) return read.response
         const body = read.body
-        const sessionId = body !== null && typeof body === 'object' ? (body as { sessionId?: unknown }).sessionId : undefined
-        const beforeSeq = body !== null && typeof body === 'object' ? (body as { beforeSeq?: unknown }).beforeSeq : undefined
-        const limit = body !== null && typeof body === 'object' ? (body as { limit?: unknown }).limit : undefined
-        if (typeof sessionId !== 'string' || sessionId === '')
-          return failure('dsh-context/bad-request', 'missing sessionId')
+        const sessionId = body !== null && typeof body === 'object' ? (body as {sessionId?: unknown}).sessionId : undefined
+        const beforeSeq = body !== null && typeof body === 'object' ? (body as {beforeSeq?: unknown}).beforeSeq : undefined
+        const limit = body !== null && typeof body === 'object' ? (body as {limit?: unknown}).limit : undefined
+        if (typeof sessionId !== 'string' || sessionId === '') return failure('dsh-context/bad-request', 'missing sessionId')
         if (beforeSeq !== undefined && (typeof beforeSeq !== 'number' || !Number.isFinite(beforeSeq) || beforeSeq < 0))
           return failure('dsh-context/bad-request', 'beforeSeq must be a non-negative number')
-        const pageSize = typeof limit === 'number' && Number.isFinite(limit)
-          ? Math.min(PAGE_LIMIT_MAX, Math.max(1, Math.floor(limit)))
-          : PAGE_LIMIT
+        const pageSize = typeof limit === 'number' && Number.isFinite(limit) ? Math.min(PAGE_LIMIT_MAX, Math.max(1, Math.floor(limit))) : PAGE_LIMIT
         try {
           const persistence = serviceIdentityOf(c.get('sessionPersistence'))
           const value = await coldReads.admit(async () => {
-            const observation = await observe(sessionId, { projectionMode: 'none' }) as CommandObservation | null
+            const observation = (await observe(sessionId, {projectionMode: 'none'})) as CommandObservation | null
             if (observation === null || typeof observation !== 'object') return null
             const release = leaseOf(observation)
             try {
@@ -131,7 +116,7 @@ export function watchCommandPageChannel(
               release()
             }
           })
-          return reply({ ok: true, value: value ?? null })
+          return reply({ok: true, value: value ?? null})
         } catch (err) {
           return failure('gateway/internal', err instanceof Error ? err.message : String(err))
         }
