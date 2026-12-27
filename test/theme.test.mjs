@@ -201,11 +201,19 @@ test('explicit theme changes switch the global host theme and external appearanc
   for (const notify of listeners) notify()
   assert.equal(hostPreference, 'dark')
   assert.deepEqual(installed, overrides('follow-host'))
-  // A native appearance change wins; the plugin switches to follow-host instead of fighting it.
+  // A native appearance change wins; the plugin switches both themeMode and pinned wallpaperScheme to follow-host/follow-theme.
+  let wallpaperScheme = 'dark'
+  form.getSnapshot = () => ({ status: 'ready', value: { themeMode: mode, wallpaperScheme }, revision: 12, writable: true })
   hostPreference = 'system'
   themeListener?.()
   await Promise.resolve()
-  assert.deepEqual(writes, [{ revision: 12, ops: [{ op: 'set', path: ['themeMode'], value: 'follow-host' }] }])
+  assert.deepEqual(writes, [{
+    revision: 12,
+    ops: [
+      { op: 'set', path: ['themeMode'], value: 'follow-host' },
+      { op: 'set', path: ['wallpaperScheme'], value: 'follow-theme' },
+    ],
+  }])
   dispose()
   assert.equal(listeners.size, 0)
 })

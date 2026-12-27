@@ -154,4 +154,22 @@ test('PetSessionTracker announces warm/alert context diet thresholds, high KV ca
   assert.equal(compacted.phase, 'context')
   assert.equal(compacted.mood, 'happy')
   assert.match(compacted.textZh, /压缩/)
+
+  // Cancelled / interrupted turn releases the working laptop pose cleanly
+  const working = tracker.consumeSessionEvent(main, {
+    type: 'tool/call',
+    seq: 7,
+    data: { name: 'bash', arguments: JSON.stringify({ command: 'npm test' }) },
+  }, 1600)
+  assert.ok(working)
+  assert.equal(working.phase, 'working')
+  assert.match(working.textEn, /npm test/)
+
+  const cancelled = tracker.consumeSessionEvent(main, {
+    type: 'turn/end',
+    seq: 8,
+    data: { reason: { kind: 'cancelled' } },
+  }, 1700)
+  assert.ok(cancelled)
+  assert.equal(cancelled.mood, 'calm')
 })

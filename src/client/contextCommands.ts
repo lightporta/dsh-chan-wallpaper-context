@@ -35,8 +35,20 @@ interface CommandCtx {
 
 type ConsumeGuard = { kind: 'span'; span: unknown } | { kind: 'bare-token'; token: string }
 
-function consumeToken(ctx: CommandCtx, sessionId: string, guard: ConsumeGuard): void {
-  const sessions = ctx.get?.('sessions') as { scope?(id: string): ScopeLike | undefined } | undefined
+function readService(primary: CommandCtx, fallback: CommandCtx, name: string): unknown {
+  try {
+    const found = primary.get?.(name)
+    if (found !== undefined) return found
+  } catch {}
+  try {
+    return fallback.get?.(name)
+  } catch {
+    return undefined
+  }
+}
+
+function consumeToken(primary: CommandCtx, fallback: CommandCtx, sessionId: string, guard: ConsumeGuard): void {
+  const sessions = readService(primary, fallback, 'sessions') as { scope?(id: string): ScopeLike | undefined } | undefined
   const scope = sessions?.scope?.(sessionId)
   if (scope && typeof scope.bail === 'function') {
     scope.bail(scope, 'slash/input-consume-token', { guard })
@@ -73,14 +85,14 @@ export function registerContextCommands(ctx: CommandCtx, t: (key: string) => str
           },
           onPick: (pick: { session?: { sessionId?: string }; span?: unknown }) => {
             const sessionId = pick.session?.sessionId || ''
-            consumeToken(ictx, sessionId, { kind: 'span', span: pick.span })
+            consumeToken(ictx, ctx, sessionId, { kind: 'span', span: pick.span })
             openContextPanel(sessionId)
             return 'handled'
           },
           matchEnter: (session: { sessionId?: string }, entered: string) => {
             if (entered !== line) return Promise.resolve(undefined)
             const sessionId = session?.sessionId || ''
-            consumeToken(ictx, sessionId, { kind: 'bare-token', token: line })
+            consumeToken(ictx, ctx, sessionId, { kind: 'bare-token', token: line })
             openContextPanel(sessionId)
             return Promise.resolve('handled')
           },

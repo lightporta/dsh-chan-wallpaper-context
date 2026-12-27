@@ -509,7 +509,11 @@ export function createPetSessionTracker(): PetSessionTracker {
           }
           return makeEvent('success', 'happy', pickDeterministically(SUCCESS_LINES, seed), 5600, now)
         }
-        return null
+        if (subagent) return null
+        return makeEvent('result', 'calm', {
+          zh: '好嘞，先收起小电脑待命咯~',
+          en: 'Got it—closing the laptop and standing by~',
+        }, 3600, now)
       }
 
       return null

@@ -1,5 +1,3 @@
-import * as React from 'react'
-
 export interface ContextPanelStore {
   subscribe(listener: () => void): () => void
   getSnapshot(): boolean
@@ -31,15 +29,13 @@ export function contextPanelOf(sessionId: string): ContextPanelStore {
 }
 
 export function openContextPanel(sessionId = ''): void {
-  contextPanelOf(sessionId).set(true)
+  const key = sessionId || ''
+  for (const [otherKey, otherStore] of stores) {
+    if (otherKey !== key) otherStore.set(false)
+  }
+  contextPanelOf(key).set(true)
 }
 
 export function closeContextPanel(sessionId = ''): void {
   contextPanelOf(sessionId).set(false)
-}
-
-/** Subscribe a component to the per-session built-in context inspector overlay. */
-export function useContextPanel(sessionId = ''): boolean {
-  const store = React.useMemo(() => contextPanelOf(sessionId), [sessionId])
-  return React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
 }

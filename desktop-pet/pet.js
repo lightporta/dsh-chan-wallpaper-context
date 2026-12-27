@@ -623,20 +623,18 @@ function handleLiveSessionEvent(ev) {
   const mood = SPRITES[ev.mood] ? ev.mood : 'working'
   const isOngoing = ev.phase === 'thinking' || ev.phase === 'working' || ev.phase === 'waiting'
 
+  const ongoingHold = Math.max(hold, ev.phase === 'working' ? 60000 : 30000)
+  const effectiveHold = isOngoing ? ongoingHold : hold
+
   liveWorkActive = isOngoing
   clearTimeout(liveWorkClearTimer)
   liveWorkClearTimer = setTimeout(() => {
     liveWorkActive = false
-  }, isOngoing ? Math.max(hold, 12000) : hold)
+  }, effectiveHold)
 
-  if (isOngoing) {
-    // Keep the laptop-working pose and the running command visible until the
-    // next live event (tool result / approval / turn end) replaces them.
-    express(mood, false, 0, text)
-    setBubble(text, Math.max(hold, ev.phase === 'working' ? 60000 : 30000))
-  } else {
-    express(mood, false, hold, text)
-  }
+  // Always pass a finite safety revert duration so the pet never gets stuck
+  // hammering her laptop forever if a session disconnects without turn/end.
+  express(mood, false, effectiveHold, text)
 }
 
 function beginDragVisual() {
