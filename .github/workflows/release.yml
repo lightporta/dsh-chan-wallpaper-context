@@ -160,20 +160,20 @@ jobs:
           fi
 
           mkdir -p .tmp
-          TAG="$TAG" node -e '
-            const fs = require("node:fs");
-            const tag = process.env.TAG;
-            const lines = [
-              `### 蓝色大肥鱼 × DeepSeek-chan (${tag})`,
-              "",
-              "- **DSH 0.3.x & 0.4.0+ Dual Compatibility**: Works out of the box on both **DeepSeek Harness 0.3.x** (`>=0.3.0-rc.4`) and `0.4.0+` (`>=0.4.0-rc.1`), including Cordis 4.3 listener options and `ChatSnapshot.nodes` + legacy streaming reasoning detection. The detached context plugin is no longer embedded; built-in `/context` and `/ds-context` commands open the plugin's own context inspector.",
-              "- **Windows, Linux & macOS Packages**: Standalone packages for **Windows x64** (`dsh-chan-pet-win-x64.zip`), **Linux x64** (`dsh-chan-pet-linux-x64.tar.gz`), and **macOS universal** (`dsh-chan-pet-mac-universal.zip`), plus `dsh-chan-wallpaper-context-plugin.zip` and `SHA256SUMS.txt`.",
-              "- **Built-in DSH Control Console (Windows & Linux)**: On Windows and Linux, the floating pet stays distraction-free (double-click to Sleep/Wake and drag to reposition), while all other controls—feeding white rice, 11 mood modes, 55%–200% scaling, language, roaming, work-status linkage, and actions—are built directly inside DSH Settings.",
-              "- **Unified Multi-Frame Living Idle & Natural 4-Frame Stepping Gait**: Continuous 4-frame tail-wagging, fin-ear fluttering, ahoge swaying, hair-rippling idle loop with 2-stage smooth blinking in unified `569×760` art, plus reworked hand-painted Mary-Jane alternating footsteps beneath an intact scalloped lace skirt hem.",
-              ""
-            ];
-            fs.writeFileSync(".tmp/release-notes.md", lines.join("\n"));
-          '
+          TAG="$TAG" node - << 'RELEASE_NOTES_EOF'
+          const fs = require("node:fs");
+          const tag = process.env.TAG;
+          const lines = [
+            `### 蓝色大肥鱼 × DeepSeek-chan (${tag})`,
+            "",
+            "- **DSH 0.3.x & 0.4.0+ Dual Compatibility**: Works out of the box on both **DeepSeek Harness 0.3.x** (`>=0.3.0-rc.4`) and **0.4.0+** (`>=0.4.0-rc.1`), including Cordis 4.3 listener options and `ChatSnapshot.nodes` + legacy streaming reasoning detection. Built-in `/context` and `/ds-context` commands open the plugin's own docked context inspector.",
+            "- **Windows, Linux & macOS Packages**: Standalone packages for **Windows x64** (`dsh-chan-pet-win-x64.zip`), **Linux x64** (`dsh-chan-pet-linux-x64.tar.gz`), and **macOS universal** (`dsh-chan-pet-mac-universal.zip`), plus `dsh-chan-wallpaper-context-plugin.zip` and `SHA256SUMS.txt`.",
+            "- **Built-in DSH Control Console (Windows & Linux)**: On Windows and Linux, the floating pet stays distraction-free (double-click to Sleep/Wake and drag to reposition), while all other controls—feeding white rice, 11 mood modes, 55%–200% scaling, language, roaming, work-status linkage, and actions—are built directly inside DSH Settings.",
+            "- **Unified Multi-Frame Living Idle, Natural 4-Frame Stepping Gait & Live Command Bubbles**: Continuous 4-frame tail-wagging, fin-ear fluttering, ahoge swaying, hair-rippling idle loop with 2-stage smooth blinking in unified `569×760` art, reworked hand-painted Mary-Jane alternating footsteps beneath an intact scalloped lace skirt hem, and live redacted shell-command commentary.",
+            ""
+          ];
+          fs.writeFileSync(".tmp/release-notes.md", lines.join("\n"));
+          RELEASE_NOTES_EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
